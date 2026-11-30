@@ -127,17 +127,30 @@ function zhDate(ymd) {
   return v.replace(/-/g, '.') + ' ' + WEEK_CN[dt.getDay()];
 }
 
+// 任务所属日期键：YYYY.MM.DD（点分，与 app.js 的 dayKey 同一格式，便于字符串比较大小）
+function todoDayKey(d) {
+  const t = d || new Date();
+  return t.getFullYear() + '.' + pad2(t.getMonth() + 1) + '.' + pad2(t.getDate());
+}
+
 // ── 单条记录归一化 ────────────────────────────────────────
 function normalizeTodo(raw) {
   const o = isObj(raw) ? raw : {};
-  const hor = ['today', 'short', 'mid', 'long'].indexOf(o.hor) >= 0 ? o.hor : 'today';
+  // 'goal' = 长期目标池（11-19 起新增任务弹窗写入的值）。
+  // 白名单必须含 'goal'，否则长期目标加载时被归一化成 'today' —— 重启后全部变今日任务。
+  // 老数据的 short/mid/long 原样保留（产品约定：三者同归长期目标池），一个字节都不用迁移。
+  const hor = ['today', 'goal', 'short', 'mid', 'long'].indexOf(o.hor) >= 0 ? o.hor : 'today';
   const k = ['imp', 'daily', 'heavy'].indexOf(o.k) >= 0 ? o.k : 'daily';
   return {
     t: str(o.t).slice(0, 200),
     k: k,
     note: str(o.note).slice(0, 1000),
     done: o.done === true,
-    hor: hor
+    hor: hor,
+    // d = 任务所属日期（YYYY.MM.DD 点分格式，与 app.js 的 dayKey 一致）。
+    // 11-25 新增：用于「历史」分组把跨天未完成的任务归类过去。
+    // 老数据没有这个字段 → 归一化时补今天（视为今天录入），向后兼容、不做迁移。
+    d: typeof o.d === 'string' && /^\d{4}\.\d{2}\.\d{2}$/.test(o.d) ? o.d : todoDayKey(new Date())
   };
 }
 
@@ -184,7 +197,8 @@ function normalizeGoalLog(raw) {
   return {
     ts: num(o.ts, Date.now()),
     t: str(o.t).slice(0, 200),
-    hor: ['short', 'mid', 'long'].indexOf(o.hor) >= 0 ? o.hor : 'short',
+    // 同 normalizeTodo：'goal' 是长期目标的合法 hor，不能被归一化成 'short'
+    hor: ['goal', 'short', 'mid', 'long'].indexOf(o.hor) >= 0 ? o.hor : 'short',
     action: ['added', 'done', 'undone', 'removed'].indexOf(o.action) >= 0 ? o.action : 'added'
   };
 }
@@ -246,12 +260,12 @@ function baseNormalize(raw) {
   d.lastPlanDay = /^\d{4}\.\d{2}\.\d{2}$/.test(lpd) ? lpd : '';
 
   const st = isObj(src.settings) ? src.settings : {};
-  /* 久坐提醒配置：间隔夹在 5~240 分钟，非法值回落到 45。
+  /* 久坐提醒配置：11-23 用户定，间隔不再设上下限，填多少存多少。
+     只挡非法值与 ≤0（间隔 0 会让计时器反复到点），回落到 45。
      baseNormalize 每次从 DEFAULT_DATA 重建，这里漏写就会「保存一次就蒸发」。 */
   const su = isObj(st.standup) ? st.standup : {};
   let suMin = Math.round(Number(su.intervalMin));
   if (!isFinite(suMin) || suMin <= 0) suMin = 45;
-  suMin = Math.min(240, Math.max(5, suMin));
   d.settings = {
     motion: st.motion !== false,
     autoStart: st.autoStart === true,

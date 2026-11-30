@@ -8,10 +8,11 @@ contextBridge.exposeInMainWorld('todoAPI', {
 
   loadData: () => ipcRenderer.invoke('load-data'),
   saveData: (data) => ipcRenderer.invoke('save-data', data),
-  resetData: () => ipcRenderer.invoke('reset-data'),
 
   // 无边框自绘窗口：拖拽 / 最大化切换 / 贴边分屏 / 最小化 / 关闭
   winControl: (action, payload) => ipcRenderer.invoke('win-control', action, payload),
+  // 最大化/还原的逐帧动画开始与结束（主进程每帧改窗口尺寸，这里只用来省掉装饰动效）
+  onWinAnim: (callback) => ipcRenderer.on('win-anim', (e, on) => callback(on)),
   setAutoStart: (enabled) => ipcRenderer.invoke('set-auto-start', enabled),
 
   // 久坐提醒：配置写在 settings.standup（走 saveData），这里只管状态查询与用户响应
@@ -24,8 +25,6 @@ contextBridge.exposeInMainWorld('todoAPI', {
   // 也可以用系统选文件框加歌（music-add 负责复制进那个目录），music-open 打开文件夹
   audioList: () => ipcRenderer.invoke('audio-list'),
 
-  // 本地天气（只看不用管）：拿不到返回 null，界面自己隐藏
-  weatherGet: (force) => ipcRenderer.invoke('weather-get', force),
   musicAdd: (paths) => ipcRenderer.invoke('music-add', paths),
   musicOpen: () => ipcRenderer.invoke('music-open'),
 
@@ -33,7 +32,6 @@ contextBridge.exposeInMainWorld('todoAPI', {
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   startUpdate: () => ipcRenderer.invoke('one-click-update'),
   skipUpdate: (version) => ipcRenderer.invoke('skip-update', version),
-  openExternal: (url) => ipcRenderer.invoke('open-external', url),
   onUpdateAvailable: (callback) => ipcRenderer.on('update-available', (e, payload) => callback(payload)),
   onUpdateProgress: (callback) => ipcRenderer.on('update-progress', (e, payload) => callback(payload)),
   onUpdateRollback: (callback) => ipcRenderer.on('update-rollback', (e, payload) => callback(payload))

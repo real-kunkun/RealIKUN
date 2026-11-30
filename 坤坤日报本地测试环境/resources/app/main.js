@@ -14,7 +14,6 @@ const cp = require('child_process');
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 const DL = require('./data-layer.js');
-const WX = require('./weather.js');
 const { checkForUpdate } = require('./update-check.js');
 
 // ── 本地测试环境标记 ────────────────────────────────────
@@ -403,18 +402,33 @@ function applyWindowSnap(win, side) {
 }
 
 // ── 窗口 ────────────────────────────────────────────────
+/* 11-25 用户定：窗口尺寸固定，只允许「当前尺寸 / 最大化」。
+   这两个常量是唯一真相源：创建窗口、还原、贴边全部引用它，别在别处写死数字。 */
+const WIN_W = 1360;
+const WIN_H = 860;
 function createWindow(hidden) {
   mainWindow = new BrowserWindow({
-    width: 1360,
-    height: 860,
-    minWidth: 1040,
-    minHeight: 700,
+    width: WIN_W,
+    height: WIN_H,
+    /* 11-25 用户定：窗口尺寸固定，只允许「当前尺寸 / 最大化」两种状态。
+       resizable:false 禁掉手动拖拽缩放；min 设成与初始一致做双保险（个别平台 resizable 会失效）。
+       最大化走自绘按钮 + 主进程逐帧 setBounds（见 toggleMaximize），不碰原生 maximize：
+       resizable:false 时原生 maximize 会被系统忽略，临时解锁又会污染还原尺寸。 */
+    minWidth: WIN_W,
+    minHeight: WIN_H,
+    resizable: false,
+    maximizable: true,
+    fullscreenable: false,
     title: '坤坤日报',
     backgroundColor: '#F4ECD7',
     show: !hidden,
     icon: path.join(__dirname, 'icon.png'),
     // 无边框：标题栏与右上三个按钮全部自绘，拖拽/贴边走 win-control IPC
     frame: false,
+    /* 11-25：不吃系统圆角。Win11 会给窗口画圆角+描边，铺满工作区时圆角在屏幕上留下
+       两个浅色小缺口（顶部那条白线就是同一套描边）。产品自己的卡片全是硬直角，
+       关掉系统圆角后最大化四角干净。 */
+    roundedCorners: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -429,6 +443,14 @@ function createWindow(hidden) {
 
   mainWindow.loadFile('index.html');
 
+  /* 125% 缩放下「建窗口」和「setBounds」两套 DPI 换算不一致：创建时给 1360×860 得到的内容区
+     是 1362×862，而 setBounds(1360×860) 得到的就是 1360×860。所以「当前尺寸」不写死常量，
+     启动时实测一次内容区，之后还原永远按这个尺寸给 —— 用户看到的窗口大小才和刚打开时一致。 */
+  try {
+    const [cw, ch] = mainWindow.getContentSize();
+    if (cw > 0 && ch > 0) winSize = { width: cw, height: ch };
+  } catch (e) { }
+
   mainWindow.on('close', (e) => {
     if (forceQuit) return;
     e.preventDefault();
@@ -437,7 +459,115 @@ function createWindow(hidden) {
     else setImmediate(doQuit);
   });
 
-  mainWindow.on('closed', () => { mainWindow = null; });
+  mainWindow.on('closed', () => {
+    if (winAnimTimer) { clearTimeout(winAnimTimer); winAnimTimer = null; }
+    mainWindow = null;
+  });
+
+  /* 兜底：万一用户用系统快捷键（Win+↑）触发原生最大化，还原时拉回设计尺寸 */
+  mainWindow.on('unmaximize', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      winMaxed = false;
+      const p = winPos || {};
+      mainWindow.setBounds({ x: p.x, y: p.y, width: winSize.width, height: winSize.height });
+    }
+  });
+}
+
+/* ── 手动最大化 ──────────────────────────────────────────
+   11-25 用户定：窗口尺寸固定，只有「当前尺寸 / 最大化」两种状态。
+   resizable:false 时原生 maximize() 在 Windows 上会被忽略，而且临时 setResizable 会把
+   系统记录的还原尺寸弄坏（实测能还原成比屏幕还宽的 1552×928）。
+   所以自己记录「原来的位置和大小」，用 setBounds 铺满工作区 —— 状态完全可控。
+
+   11-25 晚（用户要求）：
+   ① 逐帧动画。原来是一次 setBounds 直接跳到底，画面像是被「强行拉大」——旧内容被拉伸一帧再
+      突然换版。现在用 8ms 一步的定时器把 bounds 一路插值过去，每一帧都是真实的窗口尺寸变化，
+      渲染层会跟着重新布局，内容是一点点长大的（不是把旧画面缩放）。
+   ② 顶部溢出 2 DIP。无边框窗口在 Windows 上带 7 DIP 的隐形边框（左/右/下各 7，顶部 0），
+      客户区顶边正好压在屏幕第 0 行，系统那 1px 描边就成了一条白线。
+      把窗口整体上移 2 DIP、高度 +2，描边被推到屏幕外，底部位置不变。
+*/
+const WIN_ANIM_MS = 320;     // 单程时长：与产品里 .26s 的位移节奏同档，稍长一点更稳
+const WIN_ANIM_STEP = 8;     // 主进程的推进节奏：比渲染层的 16.7ms 快一倍，见下方说明
+const MAX_OVERSCAN = 2;      // 顶部溢出（DIP）：只为藏掉系统 1px 描边
+let winMaxed = false;
+let winPos = null;      // 「当前尺寸」时的窗口位置（尺寸永远是启动实测的 winSize，见 toggleMaximize 注释）
+let winSize = { width: WIN_W, height: WIN_H };   // 启动时实测的内容区尺寸，createWindow 里覆盖
+let winAnimTimer = null;
+
+/* 缓动：正弦 S 曲线（easeInOutSine）。这里跟普通 UI 动效的「急起缓收」不一样 ——
+   每帧都是一次真实的窗口缩放 + 整页重排，一上来就冲出几十像素只会看到画面猛地一拽
+   （用户说的「强行拉大」）。正弦曲线两头速度为 0、全程峰值只有平均速度的 1.57 倍
+   （三次方曲线是 3 倍），是这类「逐帧重排」动画里最不容易看出台阶的一条。 */
+function easeWindow(p) {
+  return 0.5 - 0.5 * Math.cos(Math.PI * p);
+}
+
+function maxBounds() {
+  const base = winPos ? { x: winPos.x, y: winPos.y, width: winSize.width, height: winSize.height } : mainWindow.getBounds();
+  const wa = screen.getDisplayMatching(base).workArea;
+  return { x: wa.x, y: wa.y - MAX_OVERSCAN, width: wa.width, height: wa.height + MAX_OVERSCAN };
+}
+
+/* 逐帧插值到目标 bounds（走满 WIN_ANIM_MS）。
+   步长取 8ms 而不是 16ms：主进程定时器和渲染层的 16.7ms 帧不同步，按 16ms 推进会出现
+   「这一帧没变、下一帧跳两步」的节奏，看着就是一顿一顿。推进快一倍、尺寸没变就不调
+   setBounds（不产生多余的 WM_SIZE），保证每个渲染帧来取数时窗口已经是新尺寸。
+   动画期间通知渲染层（win-anim），让它暂停装饰动效、别在每帧重设 canvas 尺寸。 */
+function animateBoundsTo(target) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (winAnimTimer) { clearTimeout(winAnimTimer); winAnimTimer = null; }
+  const from = mainWindow.getBounds();
+  const t0 = Date.now();
+  let applied = null;
+  const notify = (on) => { try { mainWindow.webContents.send('win-anim', on); } catch (e) { } };
+  notify(true);
+  const tick = () => {
+    if (!mainWindow || mainWindow.isDestroyed()) { winAnimTimer = null; return; }
+    const p = Math.min(1, (Date.now() - t0) / WIN_ANIM_MS);
+    const e = easeWindow(p);
+    const b = {
+      x: Math.round(from.x + (target.x - from.x) * e),
+      y: Math.round(from.y + (target.y - from.y) * e),
+      width: Math.round(from.width + (target.width - from.width) * e),
+      height: Math.round(from.height + (target.height - from.height) * e)
+    };
+    if (!applied || b.x !== applied.x || b.y !== applied.y ||
+      b.width !== applied.width || b.height !== applied.height) {
+      mainWindow.setBounds(b);
+      applied = b;
+    }
+    if (p < 1) {
+      winAnimTimer = setTimeout(tick, WIN_ANIM_STEP);
+    } else {
+      winAnimTimer = null;
+      notify(false);
+    }
+  };
+  tick();
+}
+
+function toggleMaximize() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (!winMaxed) {
+    /* 「原位」只在窗口稳定时记位置，尺寸永远回到启动实测的 winSize（内容区与刚打开时一致）。
+       两个坑都实测过：① 动画半路（还原途中又被点最大化）取 getBounds() 拿到的是回程中间值，
+       记下来还原位置就越点越小；② 拿 getBounds() 的宽高当还原目标会累计漂移 —— 125% 缩放下
+       窗口矩形和客户区之间的隐形边框换算会取整，每往返一次客户区高度 +2px，点六次就从
+       864 长到 878，固定布局就散了。宽高固定成设计尺寸就没有累积误差。 */
+    if (!winAnimTimer || !winPos) {
+      const b = mainWindow.getBounds();
+      winPos = { x: b.x, y: b.y };
+    }
+    winMaxed = true;
+    animateBoundsTo(maxBounds());
+  } else {
+    const cur = mainWindow.getBounds();
+    const p = winPos || { x: cur.x, y: cur.y };
+    winMaxed = false;
+    animateBoundsTo({ x: p.x, y: p.y, width: winSize.width, height: winSize.height });
+  }
 }
 
 function hideToTray() {
@@ -977,7 +1107,9 @@ function musicTracks() {
 }
 
 let suCfgSnap = '';    // 上一次的配置快照，用来发现「设置被改了」并重排计时
-const SU_MIN = 5, SU_MAX = 240, SU_DEFAULT = 45;
+/* 11-23 用户定：间隔不再有 5~240 上下限，填多少用多少。
+   只保留 SU_DEFAULT 作为非法值回落；SU_MIN/SU_MAX 已移除。 */
+const SU_DEFAULT = 45;
 /* 到点弹窗里轮播的那句话（11-17 换成坤味儿：一律围着「站起来打篮球」说事，
    但别写成看不懂的暗语 —— 提醒要能让人立刻起身） */
 const SU_TIPS = [
@@ -993,7 +1125,7 @@ function suCfg() {
   const s = appData && appData.settings && appData.settings.standup;
   let m = Math.round(Number(s && s.intervalMin));
   if (!isFinite(m) || m <= 0) m = SU_DEFAULT;
-  m = Math.min(SU_MAX, Math.max(SU_MIN, m));
+  // 不再夹到 5~240：只挡非法值与 ≤0，其余按用户填的值走
   return { enabled: !!(s && s.enabled === true), intervalMin: m };
 }
 
@@ -1108,21 +1240,6 @@ function registerIpc() {
     return { ok: ok };
   });
 
-  // 清空本机数据：留一份快照后删除数据文件，再重启回到初始状态
-  ipcMain.handle('reset-data', () => {
-    try {
-      if (fs.existsSync(DATA_FILE)) {
-        const keep = path.join(DATA_DIR, 'todo-data.reset-' + Date.now() + '.json');
-        try { fs.copyFileSync(DATA_FILE, keep); } catch (e) { }
-        fs.unlinkSync(DATA_FILE);
-      }
-    } catch (e) { }
-    forceQuit = true;
-    app.relaunch();
-    app.exit(0);
-    return { ok: true };
-  });
-
   ipcMain.handle('check-update', async () => {
     // 测试环境不查远端也不许自我覆盖：本地改动会被升级包冲掉
     if (LOCAL_TEST) return { ok: false, reason: 'local-test' };
@@ -1157,11 +1274,6 @@ function registerIpc() {
     }
   });
 
-  ipcMain.handle('open-external', (e, url) => {
-    if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return { ok: false };
-    try { shell.openExternal(url); return { ok: true }; } catch (e) { return { ok: false }; }
-  });
-
   ipcMain.handle('set-auto-start', async (e, enabled) => {
     try {
       // 测试环境不写注册表：Windows 的自启项按应用名登记，会覆盖正式版那一条
@@ -1181,12 +1293,6 @@ function registerIpc() {
 
   // 休息音乐的播放列表：直接扫 resources/app/audio 目录，丢进去就出现，不用改配置。
   // 曲名按「艺术家 - 曲名」拆；没有连字符就整串当曲名。
-  // ── 本地天气 ────────────────────────────────────────────
-  // 纯展示：拿不到就返回 null，渲染层直接把那一行隐藏，不弹任何错误
-  ipcMain.handle('weather-get', async (e, force) => {
-    try { return await WX.getWeather(force === true); } catch (e) { return null; }
-  });
-
   // ── 提醒音乐 ────────────────────────────────────────────
   // 目录不存在就建（首次启动、用户删了文件夹、升级后都靠这一句兜住）
   ipcMain.handle('audio-list', () => {
@@ -1257,12 +1363,12 @@ function registerIpc() {
         case 'minimize': mainWindow.minimize(); break;
         case 'close': mainWindow.close(); break;
         case 'toggle-maximize':
-          if (mainWindow.isMaximized()) mainWindow.unmaximize();
-          else mainWindow.maximize();
+          toggleMaximize();
           break;
-        case 'is-maximized': return { ok: true, value: mainWindow.isMaximized() };
+        case 'is-maximized': return { ok: true, value: winMaxed };
         case 'drag-start': {
-          if (mainWindow.isMaximized()) return { ok: false, reason: 'maximized' };
+          if (winMaxed) return { ok: false, reason: 'maximized' };
+          if (winAnimTimer) return { ok: false, reason: 'animating' };   // 动画中不许拖，免得两个来源一起改 bounds
           winDragState = {
             cursor: screen.getCursorScreenPoint(),
             bounds: mainWindow.getBounds()
@@ -1275,15 +1381,13 @@ function registerIpc() {
           const cur = screen.getCursorScreenPoint();
           const x = Math.round(st.bounds.x + (cur.x - st.cursor.x));
           const y = Math.round(st.bounds.y + (cur.y - st.cursor.y));
-          if (mainWindow.isMaximized()) mainWindow.unmaximize();
           // 显式带上开始时的宽高：整个拖动过程尺寸锁死，不会越拖越大
           mainWindow.setBounds({ x, y, width: st.bounds.width, height: st.bounds.height });
           break;
         }
         case 'drag-end': {
-          const side = payload && payload.side;
+          /* 11-25 用户定：窗口尺寸固定，贴边分屏会把窗口改成半屏/半高，破坏固定布局 —— 直接不贴边。 */
           winDragState = null;
-          if (side) applyWindowSnap(mainWindow, side);
           break;
         }
         default: return { ok: false, error: 'unknown action' };

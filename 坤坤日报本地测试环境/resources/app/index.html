@@ -136,66 +136,28 @@
     <section class="view on" data-view="todos">
       <div class="hero"><h1><span id="greet">早安</span>，<em>ikun</em> <span class="hero-ball" aria-hidden="true"><i class="hb"></i><i class="hb-sh"></i></span></h1></div>
 
-      <div class="fitcard" id="fitCard">
-        <div class="fit-top">
-          <div class="fit-id">
-            <img class="fit-ava" src="data:image/webp;base64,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" alt="">
-            <b>ikun</b>
-          </div>
+      <!-- 11-25 用户定：统计卡不要了，换成日报式输入框写任务；输入框下两个按钮决定落今日/长期。
+           11-25 再定：标题与备注分成两个框，不再混在一个 textarea 里。 -->
+      <div class="task-quick" id="taskQuick">
+        <div class="sec-head" style="margin:0 0 10px"><span class="dot"></span><h2>写点什么</h2></div>
+        <input type="text" class="task-quick-title" id="taskQuickTitle" placeholder="标题 · 要做什么？" autocomplete="off">
+        <textarea class="journal task-quick-input" id="taskQuickInput" placeholder="备注（可留空）…"></textarea>
+        <div class="task-quick-foot">
+          <button class="btn-save" id="taskQuickToday" type="button">存为今日任务</button>
+          <button class="btn-save alt" id="taskQuickGoal" type="button">存为长期目标</button>
         </div>
-        <div class="fit-mid">
-          <div class="fit-ring-box" id="fitRingBox" role="img" aria-label="今日完成 0 / 0 条">
-            <svg class="fit-ring" viewBox="0 0 160 160" aria-hidden="true">
-              <defs>
-                <linearGradient id="fitRingGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#F87A4A"/>
-                  <stop offset=".55" stop-color="#E8552D"/>
-                  <stop offset="1" stop-color="#C2431F"/>
-                </linearGradient>
-              </defs>
-              <!-- 外圈刻度：12 个短划，像球场地板/计分盘 -->
-              <circle class="ticks" cx="80" cy="80" r="70" pathLength="60"></circle>
-              <circle class="bg" cx="80" cy="80" r="56"></circle>
-              <circle class="fg" id="fitRingFg" cx="80" cy="80" r="56" pathLength="100"></circle>
-            </svg>
-            <div class="fit-ring-txt">
-              <b><i id="fitRingDone">0</i><em>/</em><i id="fitRingTot">0</i></b>
-              <span>今日完成 · 条</span>
-            </div>
-          </div>
-          <div class="fit-tiles">
-            <div class="fit-tile" role="group" aria-label="日报累计">
-              <div class="fit-tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2V4.5Z"/><path d="M5 16h13M8.5 8h6M8.5 11.5h4"/></svg><span>日报累计</span></div>
-              <div class="fit-tile-val" id="fitJournal">0 篇</div>
-            </div>
-            <div class="fit-tile" role="group" aria-label="阶段性任务">
-              <div class="fit-tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/></svg><span>阶段任务</span></div>
-              <div class="fit-tile-val" id="fitStage">0/0</div>
-            </div>
-            <div class="fit-tile" role="group" aria-label="今日待办">
-              <div class="fit-tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5 6.5 9 10 5.2"/><path d="M4 13.5 6.5 16 10 12.2"/><path d="M13 7h7M13 14.5h7"/></svg><span>今日待办</span></div>
-              <div class="fit-tile-val" id="fitTodayTask">0/0</div>
-            </div>
-            <div class="fit-tile" role="group" aria-label="历史累计完成">
-              <div class="fit-tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.4l2.8 2.8L16.4 9.6"></path></svg><span>历史累计</span></div>
-              <div class="fit-tile-val" id="fitDone">0 条</div>
-            </div>
-          </div>
-        </div>
-        <div class="fit-quote"><p>「<em>真正的训练</em>，从你想停下来时才开始」· 坤言坤语</p></div>
       </div>
-
       <div class="todo-tabrow">
       <div class="todo-tabs" role="tablist" aria-label="任务切换">
         <input type="radio" name="todotab" id="tab-today" data-tab="today" checked>
         <label class="todo-tab on" for="tab-today" data-tab="today" role="tab" aria-selected="true">今日待办</label>
         <input type="radio" name="todotab" id="tab-hor" data-tab="hor">
         <label class="todo-tab" for="tab-hor" data-tab="hor" role="tab" aria-selected="false">长期目标</label>
-        <input type="radio" name="todotab" id="tab-hist" data-tab="hist">
-        <label class="todo-tab" for="tab-hist" data-tab="hist" role="tab" aria-selected="false">历史</label>
         <span class="tab-glider" aria-hidden="true"></span>
       </div>
-      <button class="addbtn" id="taskAdd" type="button" aria-label="新增任务"><svg class="svg" viewBox="0 -960 960 960" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"></path></svg></button>
+      <!-- 11-25 用户定：历史页签删除（反正完成的任务都在「已完成」组里），加号按钮也去掉——
+           新增任务改由上方输入框的两个按钮完成。 -->
+
       </div>
       <div class="todo-panels">
       <section class="sec todo-panel on" data-panel="today">
@@ -205,12 +167,6 @@
       </section>
       <section class="sec todo-panel" data-panel="hor">
         <div class="carousel"><button class="arrow prev" type="button" aria-label="上一组"><span class="chev-box"><svg class="chev" viewBox="0 0 26.42 43" aria-hidden="true"><polygon points="0,4.46 4.53,0 26.42,21.5 4.53,43 0,38.54 17.36,21.5"/></svg><svg class="chev" viewBox="0 0 26.42 43" aria-hidden="true"><polygon points="0,4.46 4.53,0 26.42,21.5 4.53,43 0,38.54 17.36,21.5"/></svg></span></button><div class="track task-grid" id="horTrack"></div>          <button class="arrow next" type="button" aria-label="下一组"><span class="chev-box"><svg class="chev" viewBox="0 0 26.42 43" aria-hidden="true"><polygon points="0,4.46 4.53,0 26.42,21.5 4.53,43 0,38.54 17.36,21.5"/></svg><svg class="chev" viewBox="0 0 26.42 43" aria-hidden="true"><polygon points="0,4.46 4.53,0 26.42,21.5 4.53,43 0,38.54 17.36,21.5"/></svg></span></button></div>
-      </section>
-      <section class="sec todo-panel" data-panel="hist">
-        <div class="hist-pane">
-          <div class="ph-tabs"><button class="ph-tab on" data-tab="plan" type="button">今日待办</button><button class="ph-tab" data-tab="goals" type="button">长期目标</button></div>
-          <div class="plan-hist" id="inlineHistPane"></div>
-        </div>
       </section>
       </div>
     </section>
@@ -379,7 +335,7 @@
         <div class="su-rail-bar"><i id="suRailFg"></i></div>
         <div class="su-rail-foot">
           <span class="su-rail-note" id="suRailNote">开了就到点喊你打球</span>
-          <button class="su-int" id="suInt" type="button" aria-label="提醒间隔，点击自定义" title="点这里自定义">45 分钟</button>
+          <button class="su-int" id="suInt" type="button" aria-label="设置提醒间隔，点击自定义" title="点这里设置时间">设置时间</button>
         </div>
       </div>
     </div>
@@ -414,9 +370,7 @@
         <rect x="11" y="16.8" width="2.1" height="2.1" rx=".7" fill="#3a3744"/>
         <rect x="15.1" y="16.8" width="2.1" height="2.1" rx=".7" fill="#E8552D"/>
       </svg></span> 练习日历</h3>
-      <div class="cal-head"><span class="m" id="calM">2026 年 8 月</span>
-        <span class="wx" id="wx" hidden><span class="wx-i" id="wxIcon"></span><span class="wx-t" id="wxTemp"></span><span class="wx-d" id="wxText"></span></span>
-      </div>
+      <div class="cal-head"><span class="m" id="calM">2026 年 8 月</span></div>
       <div class="cal-body" id="cal"></div>
     </div>
   </aside>
@@ -425,23 +379,7 @@
 <div class="modal-bg" id="modalBg"><div class="modal" id="modalBox">
   <h3 id="modalTitle">新增</h3>
   <input id="modalInput" placeholder="标题">
-  <textarea id="modalArea" placeholder="备注（可选）" style="display:none;min-height:70px"></textarea>
   <div id="modalView" style="display:none"></div>
-  <div class="modal-row" id="modalCatRow" style="display:none">
-    <span class="modal-row-lb">分类</span>
-    <div class="seg-mini" id="modalCat">
-      <button type="button" data-k="imp">重要</button>
-      <button type="button" data-k="daily" class="on">日常</button>
-      <button type="button" data-k="heavy">重点</button>
-    </div>
-  </div>
-  <div class="modal-row" id="modalHorRow" style="display:none">
-    <span class="modal-row-lb">类型</span>
-    <div class="seg-mini" id="modalHor">
-      <button type="button" data-h="today" class="on">单次</button>
-      <button type="button" data-h="goal">长期</button>
-    </div>
-  </div>
   <div class="modal-row" id="modalAmtRow" style="display:none">
     <input id="modalAmount" type="number" inputmode="decimal" placeholder="金额，如 35">
     <div class="seg-mini" id="modalSign">
@@ -452,30 +390,54 @@
   <div class="acts"><button class="jbtn ghost" id="modalCancel">取消</button><button class="jbtn" id="modalOk">确定</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<!-- 二次确认弹窗（所有删除统一走这里）。11-25 用户定：交互改成一对「扳闸」开关 ——
+     两根拉杆从卡片底部的槽口里探出来，YES 在左、NO 在右，各自斜着 45° 待命；
+     鼠标靠近会微微抬起（45°→40°），拍下去就正过来（0°），同时另一根被甩到 -160° 让开。
+     机制照搬用户给的样式（角度/回弹/位移/时长都不改），只把配色换成本子的：橙=确认、紫=取消。 -->
 <div class="modal-bg" id="confirmBg"><div class="modal confirm-box">
   <h3 id="confirmMsg">确定要删除吗？</h3>
-  <div class="acts"><button class="jbtn ghost" id="confirmNo">取消</button><button class="jbtn danger" id="confirmYes">删除</button></div>
+  <div class="cf-pair">
+    <label class="cf-lever cf-yes" for="cfYes">
+      <input type="checkbox" id="cfYes" class="cf-in" aria-label="确定">
+      <svg class="cf-stick" viewBox="0 0 43 90" aria-hidden="true">
+        <path fill="#17161F" d="M24.87 4.21a3.52 3.52 0 0 0-7.04 0v80.96a3.52 3.52 0 1 0 7.04 0V4.21Z"/>
+        <path fill="#17161F" d="M21.35 89.34a4.17 4.17 0 0 1-4.17-4.17v-81a4.17 4.17 0 1 1 8.34 0v81a4.17 4.17 0 0 1-4.17 4.17Zm0-88a2.88 2.88 0 0 0-2.87 2.87v81a2.87 2.87 0 0 0 5.74 0v-81a2.88 2.88 0 0 0-2.87-2.87Z"/>
+        <path fill="#17161F" d="M21.35 44.69c11.427 0 20.69-8.117 20.69-18.13 0-10.013-9.263-18.13-20.69-18.13C9.923 8.43.66 16.547.66 26.56c0 10.013 9.263 18.13 20.69 18.13Z"/>
+        <path fill="#17161F" d="M21.35 45.34C9.58 45.34 0 36.92 0 26.56 0 16.2 9.58 7.78 21.35 7.78c11.77 0 21.34 8.42 21.34 18.78 0 10.36-9.57 18.78-21.34 18.78Zm0-36.26c-11 0-20 7.84-20 17.48s9 17.48 20 17.48 20-7.84 20-17.48-8.95-17.48-20-17.48Z"/>
+        <path fill="#E8552D" d="M.66 26.56v-4.99h41.38v3.92L.66 26.56Z"/>
+        <path fill="#17161F" d="M0 27.23v-6.31h42.69v5.21L0 27.23Zm1.31-5v3.66l40.08-1v-2.67l-40.08.01Z"/>
+        <path fill="#E8552D" d="M21.35 40.6c11.427 0 20.69-8.117 20.69-18.13 0-10.013-9.263-18.13-20.69-18.13C9.923 4.34.66 12.457.66 22.47c0 10.013 9.263 18.13 20.69 18.13Z"/>
+        <path fill="#17161F" d="M21.35 41.26C9.58 41.26 0 32.83 0 22.47S9.58 3.69 21.35 3.69c11.77 0 21.34 8.43 21.34 18.78 0 10.35-9.57 18.79-21.34 18.79Zm0-36.26c-11 0-20 7.84-20 17.47 0 9.63 9 17.48 20 17.48s20-7.84 20-17.48S32.4 5 21.35 5Z"/>
+        <path fill="#FCF8EE" d="M9.76 27.76v-4.28l-3.73-5.9h2.41l2.4 4 2.34-4h2.37l-3.74 5.91v4.27H9.76Zm7.59 0V17.58h7.55v1.72h-5.5v2.26h5.11v1.71H19.4v2.78h5.69v1.71h-7.74Zm9.941-3.31 2-.2a2.44 2.44 0 0 0 .73 1.44 2.21 2.21 0 0 0 1.49.48 2.28 2.28 0 0 0 1.5-.42 1.25 1.25 0 0 0 .51-1 .93.93 0 0 0-.17-.56 1.59 1.59 0 0 0-.74-.44c-.24-.09-.79-.23-1.64-.45a5.64 5.64 0 0 1-2.32-1 2.68 2.68 0 0 1-.5-3.51 2.79 2.79 0 0 1 1.27-1 5.061 5.061 0 0 1 2-.35 4.29 4.29 0 0 1 2.88.84 2.929 2.929 0 0 1 1 2.24l-2.06.09a1.72 1.72 0 0 0-.56-1.13 2.08 2.08 0 0 0-1.3-.34 2.34 2.34 0 0 0-1.41.37.71.71 0 0 0-.32.63.8.8 0 0 0 .3.62 5.679 5.679 0 0 0 1.89.68c.766.154 1.512.4 2.22.73a3 3 0 0 1 1.13 1 3.06 3.06 0 0 1-1.46 4.4 5.719 5.719 0 0 1-2.22.37 4.38 4.38 0 0 1-3-.89 3.89 3.89 0 0 1-1.22-2.6Z"/>
+      </svg>
+    </label>
+    <label class="cf-lever cf-no" for="cfNo">
+      <input type="checkbox" id="cfNo" class="cf-in" aria-label="取消">
+      <svg class="cf-stick" viewBox="0 0 42 89" aria-hidden="true">
+        <path fill="#17161F" d="M21.481.49h-.48a3.35 3.35 0 0 0-3.35 3.35V85.1c0 1.85 1.5 3.35 3.35 3.35h.48c1.85 0 3.35-1.5 3.35-3.35V3.84c0-1.85-1.5-3.35-3.35-3.35Z"/>
+        <path fill="#9d6bc9" d="M23.131 45.03c10.118 0 18.32-8.202 18.32-18.32S33.25 8.39 23.132 8.39c-10.117 0-18.32 8.202-18.32 18.32s8.203 18.32 18.32 18.32Z"/>
+        <path fill="#B98BE0" d="M18.801 45.03c10.118 0 18.32-8.202 18.32-18.32S28.92 8.39 18.801 8.39C8.684 8.39.481 16.592.481 26.71s8.203 18.32 18.32 18.32Z"/>
+        <path fill="#FCF8EE" d="M16.431 33.05a1.4 1.4 0 0 1-1.1-.52l-4.34-5.29v4.38a1.44 1.44 0 0 1-2.87 0v-8.37a1.44 1.44 0 0 1 1-1.35 1.42 1.42 0 0 1 1.59.44l4.28 5.28v-4.66a1.44 1.44 0 1 1 2.87 0v8.66a1.44 1.44 0 0 1-1 1.35 1.62 1.62 0 0 1-.43.08Zm8.221-.39a5.3 5.3 0 1 1 5.3-5.3 5.31 5.31 0 0 1-5.3 5.3Zm0-7.73a2.43 2.43 0 1 0 .019 4.859 2.43 2.43 0 0 0-.02-4.859Z"/>
+        <path fill="#17161F" d="M21.541 89h-.49a3.86 3.86 0 0 1-3.86-3.86v-40a.519.519 0 0 1 1 0v40a2.84 2.84 0 0 0 2.83 2.84h.49a2.84 2.84 0 0 0 2.83-2.84V45a.52.52 0 1 1 1 0v40.14a3.86 3.86 0 0 1-3.8 3.86Zm3.34-78.97a.51.51 0 0 1-.51-.51V3.87a.52.52 0 0 1 1 0v5.62a.51.51 0 0 1-.49.54Zm-7.18-1.21a.51.51 0 0 1-.51-.51V3.87a3.84 3.84 0 0 1 3.85-3.86h.5a.51.51 0 1 1 0 1h-.49a2.83 2.83 0 0 0-2 .84 2.78 2.78 0 0 0-.82 2v4.44a.511.511 0 0 1-.53.53Z"/>
+        <path fill="#17161F" d="M23.171 45.59a.52.52 0 0 1 0-1 17.81 17.81 0 0 0 14.89-27.6.51.51 0 1 1 .85-.56 18.83 18.83 0 0 1-15.74 29.16Zm10.25-33.52a.52.52 0 0 1-.29-.09 17.64 17.64 0 0 0-9.93-3 .51.51 0 0 1-.51-.51.54.54 0 0 1 .54-.51 18.75 18.75 0 0 1 10.51 3.21.53.53 0 0 1 .14.72.541.541 0 0 1-.46.18Z"/>
+        <path fill="#17161F" d="M18.861 45.61a18.84 18.84 0 0 1-16.87-27.27 18.85 18.85 0 0 1 31-4.09.51.51 0 0 1-.05.73.5.5 0 0 1-.72 0 17.82 17.82 0 1 0 3.57 6.18.526.526 0 1 1 1-.33 18.87 18.87 0 0 1-17.93 24.78Z"/>
+        <path fill="#17161F" d="M16.48 32.17a.51.51 0 0 1-.39-.19l-6-7.26v6.94a.52.52 0 0 1-1 0v-8.37a.51.51 0 0 1 .34-.48.5.5 0 0 1 .57.15l6 7.27V23a.52.52 0 1 1 1 0v8.66a.52.52 0 0 1-.52.51Zm8.221-.39a4.38 4.38 0 1 1 4.38-4.38 4.39 4.39 0 0 1-4.38 4.38Zm0-7.73a3.35 3.35 0 1 0 .02 6.7 3.35 3.35 0 0 0-.02-6.7Z"/>
+      </svg>
+    </label>
+  </div>
 </div></div>
 <!-- 久坐间隔：不再只给固定几档，用户可自己填任意分钟（5~240）。
      中间是「− 数字 +」步进，下面四个常用档一键填，两边都改同一个值。 -->
 <div class="modal-bg" id="suIntBg"><div class="modal si-box">
   <h3>隔多久打一场</h3>
-  <p class="si-hint">到点喊你起来打球，可填 5 – 240 分钟</p>
+  <p class="si-hint">到点喊你起来打球，分钟数随便填</p>
   <div class="si-step">
     <button class="si-btn" id="siMinus" type="button" aria-label="减少五分钟">−</button>
     <label class="si-val">
-      <input id="siNum" type="number" inputmode="numeric" min="5" max="240" step="5" aria-label="提醒间隔分钟数">
+      <input id="siNum" type="number" inputmode="numeric" min="1" step="1" aria-label="提醒间隔分钟数">
       <span>分钟</span>
     </label>
     <button class="si-btn" id="siPlus" type="button" aria-label="增加五分钟">+</button>
-  </div>
-  <div class="si-presets" id="siPresets" role="group" aria-label="常用间隔">
-    <button type="button" data-m="15">15</button>
-    <button type="button" data-m="30">30</button>
-    <button type="button" data-m="45">45</button>
-    <button type="button" data-m="60">60</button>
-    <button type="button" data-m="90">90</button>
-    <button type="button" data-m="120">120</button>
   </div>
   <div class="acts"><button class="jbtn ghost" id="siCancel" type="button">算了</button><button class="jbtn" id="siSave" type="button">定了</button></div>
 </div></div>
@@ -499,7 +461,6 @@
   <div class="set-row"><span>开机自启</span><button class="jbtn ghost" id="setAutoStart" type="button">关</button></div>
   <div class="set-row"><span>后台运行</span><button class="jbtn ghost" id="setKeepRun" type="button">关</button></div>
   <div class="set-row"><span>页面动效</span><button class="jbtn" id="setMotion" type="button">开</button></div>
-  <div class="acts" style="margin-top:16px"><button class="jbtn ghost" id="setClose" type="button">关闭</button></div>
 </div></div>
 
 <!-- 贴边分屏预览 -->
@@ -574,63 +535,71 @@
       <p class="su-msg" id="suMsg">坐了俩点儿，篮板都替你着急</p>
     </div>
   </div>
-  <!-- 播放器：左边一张唱片（播放时转、暂停停），右边三行 —— 曲名 + 工具 / 进度 / 走带。
-       这一块是「机器」，跟弹窗里的按钮区分开：墨黑 2px 描边 + 纸色底 + 硬投影。 -->
-  <div class="su-player" id="suPlayer">
-    <div class="su-disc" aria-hidden="true">
-      <svg viewBox="0 0 60 60">
-        <circle cx="30" cy="30" r="27.4" fill="#FCF8EE" stroke="#17161F" stroke-width="2.6"/>
-        <circle cx="30" cy="30" r="21.4" fill="none" stroke="#17161F" stroke-width="1" opacity=".26"/>
-        <circle cx="30" cy="30" r="16.8" fill="none" stroke="#17161F" stroke-width="1" opacity=".2"/>
-        <circle cx="30" cy="30" r="12.4" fill="none" stroke="#17161F" stroke-width="1" opacity=".14"/>
-        <circle cx="30" cy="30" r="10.2" fill="#E8552D" stroke="#17161F" stroke-width="2.2"/>
-        <circle cx="30" cy="30" r="2.4" fill="#FCF8EE" stroke="#17161F" stroke-width="1.8"/>
-        <!-- 偏心的墨点：唱片转起来要有东西能看见在转，一圈同心圆是看不出来的 -->
-        <circle cx="30" cy="8.6" r="1.8" fill="#17161F"/>
-      </svg>
+  <!-- 播放器（11-25 用户定：换成「唱片机」交互）。机制照搬用户给的样式：
+       收起时 160×80 的小卡上面露出一张唱片（唱片压在卡片下、被卡片盖住下半截）；
+       悬停时唱片罩收成 0 高（唱片「滑进套子」），卡片长到 288×160，里面浮出第二张小唱片，
+       曲名从左边滑进来、进度条拉长、多出两个管理键。时长/缓动照原码：罩 200ms、卡与行 300ms、
+       小唱片淡入 100ms；唱片 3s 匀速转一圈。配色换成本子的：墨黑盘面 + 橙/紫波纹 + 纸色标签。 -->
+  <div class="mp" id="suPlayer">
+    <div class="mp-cap">
+      <svg class="mp-vinyl mp-vinyl-big" viewBox="0 0 128 128" aria-hidden="true"><use href="#mpDisc"/></svg>
+      <span class="mp-hole"></span>
     </div>
-    <div class="su-meta">
-      <div class="su-title-row">
-        <b id="suTrack">—</b>
+    <div class="mp-card">
+      <div class="mp-top">
+        <div class="mp-mini">
+          <svg class="mp-vinyl mp-vinyl-sm" viewBox="0 0 128 128" aria-hidden="true"><use href="#mpDisc"/></svg>
+          <span class="mp-hole mp-hole-sm"></span>
+        </div>
+        <div class="mp-meta">
+          <div class="mp-name-row">
+            <b id="suTrack">—</b>
+            <span class="mp-count" id="suCount">1/1</span>
+          </div>
+          <span class="mp-sub" id="suArtist">本地音乐</span>
+        </div>
       </div>
-      <div class="su-row">
-        <div class="su-prog" id="suProg"><span class="su-fill" id="suFill"></span><span class="su-knob" id="suKnob" aria-hidden="true"><svg viewBox="0 0 16 16">
-            <circle cx="8" cy="8" r="7.1" fill="#17161F"/>
-            <circle cx="8" cy="8" r="4.7" fill="none" stroke="#FCF8EE" stroke-width=".7" opacity=".42"/>
-            <circle cx="8" cy="8" r="2.5" fill="#E8552D"/>
-            <circle cx="8" cy="8" r=".85" fill="#FCF8EE"/>
-            <circle cx="8" cy="2.9" r=".75" fill="#FCF8EE" opacity=".85"/>
-          </svg></span></div>
-        <span class="su-time" id="suTime">0:00</span>
+      <div class="mp-bar">
+        <span class="mp-t" id="suTime">0:00</span>
+        <div class="mp-range" id="suProg"><span class="mp-fill" id="suFill"></span><span class="mp-thumb" id="suKnob"></span></div>
+        <span class="mp-t" id="suDur">0:00</span>
       </div>
-      <!-- 走带：播放键在前，换歌计数器在后（箭头用折线画，Oswald 里没有 ‹ › 字形） -->
-      <div class="su-controls">
-        <button class="su-play" id="suPlay" type="button" aria-label="播放休息音乐">
-          <svg class="su-i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
-          <svg class="su-i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+      <div class="mp-ctrls">
+        <button class="mp-btn" id="suPrev" type="button" aria-label="上一首"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 5.6 8.2 12l6.4 6.4"/></svg></button>
+        <button class="mp-btn mp-main" id="suPlay" type="button" aria-label="播放休息音乐">
+          <svg class="mp-i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.4 5.2v13.6L19 12z"/></svg>
+          <svg class="mp-i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 5h3.6v14H7.2zM13.2 5h3.6v14h-3.6z"/></svg>
         </button>
-        <div class="su-step">
-          <button class="su-nav" id="suPrev" type="button" aria-label="上一首"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 5.6 8.2 12l6.4 6.4"/></svg></button>
-          <span class="su-count" id="suCount">1/1</span>
-          <button class="su-nav" id="suNext" type="button" aria-label="下一首"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 5.6 15.8 12l-6.4 6.4"/></svg></button>
-        </div>
-        <!-- 两条加歌的路：系统选文件框（复制进音乐文件夹）／直接打开那个文件夹拖进去。
-             结果都落在同一个目录，所以列表只有一个来源，不会出现「哪首才算数」的问题。
-             放在走带行最右：左边是「听」的动作，右边是「管理」的动作，各占一头。 -->
-        <div class="su-tools">
-          <button class="su-tool" id="suAdd" type="button" aria-label="添加音乐" title="添加音乐">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.2v13.6M5.2 12h13.6"/></svg>
-          </button>
-          <button class="su-tool" id="suFolder" type="button" aria-label="打开音乐文件夹" title="打开音乐文件夹">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 8.1A2.5 2.5 0 0 1 5.7 5.6h2.9l1.6 2h8.1a2.5 2.5 0 0 1 2.5 2.5v6.4a2.5 2.5 0 0 1-2.5 2.5H5.7a2.5 2.5 0 0 1-2.5-2.5z"/><path d="M3.2 10.4h17.6"/></svg>
-          </button>
-        </div>
+        <button class="mp-btn" id="suNext" type="button" aria-label="下一首"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 5.6 15.8 12l-6.4 6.4"/></svg></button>
+        <!-- 两个管理键平时收成 0 宽，悬停（或 Tab 进来）才展开 —— 跟原码里 repeat/列表键同一层意思 -->
+        <button class="mp-btn mp-tool" id="suAdd" type="button" aria-label="添加音乐" title="添加音乐">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.2v13.6M5.2 12h13.6"/></svg>
+        </button>
+        <button class="mp-btn mp-tool" id="suFolder" type="button" aria-label="打开音乐文件夹" title="打开音乐文件夹">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 8.1A2.5 2.5 0 0 1 5.7 5.6h2.9l1.6 2h8.1a2.5 2.5 0 0 1 2.5 2.5v6.4a2.5 2.5 0 0 1-2.5 2.5H5.7a2.5 2.5 0 0 1-2.5-2.5z"/><path d="M3.2 10.4h17.6"/></svg>
+        </button>
       </div>
     </div>
   </div>
+  <!-- 唱片图形只画一份，两处用 <use> 引用（大唱片 / 卡片里的小唱片） -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs>
+    <symbol id="mpDisc" viewBox="0 0 128 128">
+      <rect width="128" height="128" fill="#17161F"/>
+      <circle cx="20" cy="20" r="2" fill="#FCF8EE"/><circle cx="40" cy="30" r="2" fill="#FCF8EE"/>
+      <circle cx="60" cy="10" r="2" fill="#FCF8EE"/><circle cx="80" cy="40" r="2" fill="#FCF8EE"/>
+      <circle cx="100" cy="20" r="2" fill="#FCF8EE"/><circle cx="120" cy="50" r="2" fill="#FCF8EE"/>
+      <circle cx="90" cy="30" r="10" fill="#FCF8EE" fill-opacity=".5"/>
+      <circle cx="90" cy="30" r="8" fill="#FCF8EE"/>
+      <path d="M0 128 Q32 64 64 128 T128 128" fill="#E8552D" stroke="#17161F" stroke-width="1"/>
+      <path d="M0 128 Q32 48 64 128 T128 128" fill="#B98BE0" stroke="#17161F" stroke-width="1"/>
+      <path d="M0 128 Q32 32 64 128 T128 128" fill="#C2431F" stroke="#17161F" stroke-width="1"/>
+      <path d="M0 128 Q16 64 32 128 T64 128" fill="#E8552D" stroke="#17161F" stroke-width="1"/>
+      <path d="M64 128 Q80 64 96 128 T128 128" fill="#B98BE0" stroke="#17161F" stroke-width="1"/>
+    </symbol>
+  </defs></svg>
   <div class="acts">
-    <button class="jbtn ghost" id="suLater" type="button">再坐 10 分钟</button>
-    <button class="jbtn" id="suDone" type="button">开练</button>
+    <button class="jbtn ghost" id="suLater" type="button">再坐一会儿</button>
+    <button class="jbtn" id="suDone" type="button">我回来了</button>
   </div>
   <audio id="suAudio" preload="metadata"></audio>
 </div></div>

@@ -29,7 +29,7 @@ function flushSave(){
     else settled();
   }catch(e){settled();}
 }
-function save(){updateStatCard();persist();}
+function save(){persist();}
 
 /* ═══ v8 计划/目标历史：跨天归档 ═══════════════════════════
    启动时（以及跨零点后每分钟）检查：把上次归档日的计划与目标各存一份快照。
@@ -62,84 +62,7 @@ function logGoal(t,hor,action){
   S.goalLog.unshift({ts:Date.now(),t:t,hor:hor,action:action});
   if(S.goalLog.length>300)S.goalLog.length=300;
 }
-/* 目标完成日期：从目标动态里取最后一次「完成」的时间 */
-function goalDoneDate(t){
-  var g=(S.goalLog||[]).filter(function(x){return x.t===t&&x.action==='done';})[0];
-  if(!g)return '';
-  var d=new Date(g.ts);
-  return d.getFullYear()+'.'+two(d.getMonth()+1)+'.'+two(d.getDate());
-}
-function planHistoryHTML(focusDay){
-  var keys=Object.keys(S.planDays||{}).sort().reverse(),h='',n=0;
-  keys.forEach(function(k){
-    var d=S.planDays[k];if(!(d.items||[]).length)return;
-    n++;
-    h+='<div class="ph-day'+(k===focusDay?' focus':'')+'" data-day="'+k+'">'+
-      '<div class="ph-h"><b>'+esc(k)+'</b><span>'+d.done+' / '+d.total+' 已完成</span></div><ul>';
-    (d.items||[]).forEach(function(it){
-      h+='<li class="'+(it.done?'done':'')+'">'+(it.done?'✓':'○')+' '+esc(it.t)+
-        (it.note?'<i>'+esc(it.note)+'</i>':'')+'</li>';
-    });
-    h+='</ul></div>';
-  });
-  return n?h:'<div class="s-empty">还没有计划历史 · 从明天起，今天的计划会自动归档 📂</div>';
-}
-/* 目标事件日期：goalLog 的 ts → 'YYYY.MM.DD'。事件流水里日期是「事情发生的那天」，
-   跟快照的「这是哪天的存档」是两回事 —— 前者对长期目标才有意义。 */
-function goalEventDay(ts){
-  var d=new Date(ts);
-  if(isNaN(d.getTime()))return '';
-  return d.getFullYear()+'.'+two(d.getMonth()+1)+'.'+two(d.getDate());
-}
-/* 11-19 用户定：阶段性任务没有「某一天完成」的概念，按天快照只是把同一批目标
-   印 N 遍，日期和完成率都没意义。改成事件流水 —— 哪天加了、完成、取消、删了。
-   数据源是 goalLog（每次操作都记，带时间戳）；planDays.goals 照常写入不删除，
-   老用户已有的快照仍留在文件里，只是不再展示。goalLog 为空就是空态，不伪造记录。 */
 var GOAL_ACT={added:'加入',done:'完成',undone:'取消完成',removed:'删掉'};
-function goalHistoryHTML(focusDay){
-  var logs=(S.goalLog||[]).slice().sort(function(a,b){return b.ts-a.ts;});
-  if(!logs.length)return '<div class="s-empty">还没有阶段性任务记录 · 新增或完成目标后，这里会记上一笔 🎯</div>';
-  var out='',groups={},days=[];
-  logs.forEach(function(g){
-    var k=goalEventDay(g.ts);if(!k)return;
-    if(!groups[k]){groups[k]=[];days.push(k);}
-    groups[k].push(g);
-  });
-  days.forEach(function(k){
-    out+='<div class="ph-day'+(k===focusDay?' focus':'')+'" data-day="'+k+'">'+
-      '<div class="ph-h"><b>'+esc(k)+'</b><span>'+groups[k].length+' 笔</span></div><ul>';
-    groups[k].forEach(function(g){
-      var act=GOAL_ACT[g.action]||'记了一笔';
-      /* 方向一：不再区分短/中/长期，历史事件统一显示「长期目标」。 */
-      out+='<li class="gl-ev gl-'+esc(g.action)+'"><em>'+act+'</em> '+esc(g.t)+'<i>长期目标</i></li>';
-    });
-    out+='</ul></div>';
-  });
-  return out||'<div class="s-empty">还没有长期目标记录 · 新增或完成目标后，这里会记上一笔 🎯</div>';
-}
-function historyPaneHTML(tab,focusDay){
-  return tab==='goals'?goalHistoryHTML(focusDay):planHistoryHTML(focusDay);
-}
-function openPlanHistory(focusDay,tab){
-  tab=tab||'plan';
-  openModal('历史档案',{view:true,viewHtml:
-    '<div class="ph-tabs"><button class="ph-tab'+(tab==='plan'?' on':'')+'" data-tab="plan" type="button">今日待办</button>'+
-    '<button class="ph-tab'+(tab==='goals'?' on':'')+'" data-tab="goals" type="button">长期目标</button></div>'+
-    '<div class="plan-hist" id="phPane">'+historyPaneHTML(tab,focusDay)+'</div>'+
-    '<div class="ph-acts"><button class="jview-btn neutral" type="button" id="phClose">关闭</button></div>'});
-  modalBox.classList.add('hist');
-  var c=$('#phClose');if(c)c.addEventListener('click',closeModal);
-  var pane=$('#phPane');
-  modalBox.querySelectorAll('.ph-tab').forEach(function(b){
-    b.addEventListener('click',function(){
-      modalBox.querySelectorAll('.ph-tab').forEach(function(x){x.classList.toggle('on',x===b);});
-      pane.innerHTML=historyPaneHTML(b.dataset.tab,focusDay);
-      pane.scrollTop=0;
-      var f2=pane.querySelector('.ph-day.focus');if(f2&&f2.scrollIntoView)f2.scrollIntoView({block:'nearest'});
-    });
-  });
-  if(focusDay&&pane){var f=pane.querySelector('.ph-day.focus');if(f&&f.scrollIntoView)f.scrollIntoView({block:'nearest'});}
-}
 window.addEventListener('beforeunload',function(){
   if(!api||!api.saveData)return;
   clearTimeout(saveTimer);
@@ -151,41 +74,10 @@ function dayKey(d){return d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,
 function TODAY(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
 function shiftDay(base,n){return new Date(base.getFullYear(),base.getMonth(),base.getDate()+n);}
 
-/* 【当前不调用 · 11-17 停用】原「全新安装才灌的演示数据」。
-   停用原因：新装用户什么都没建，概览却出现假的阶段任务账目与「第 31 天练习」，
-   被用户当成 BUG 反馈。现在新装一律从空白开始。
-   函数保留仅作日后「主动体验示例」入口用，不要在 boot() 里无调用。 */
-function seedDemo(){
-if(!S.todos.length)S.todos=[
- {t:"完成季度 OKR 复盘",k:"imp",note:"对齐目标",done:true,hor:"today"},
- {t:"晨间日报手帐",k:"daily",note:"已同步",done:true,hor:"today"},
- {t:"准备季度汇报 PPT",k:"heavy",note:"配图待定",done:false,hor:"today"},
- {t:"读《认知觉醒》1 章",k:"daily",note:"第 9 章",done:false,hor:"today"},
- {t:"健身 40 分钟",k:"imp",note:"练腿日",done:false,hor:"today"},
- {t:"记账今日支出",k:"daily",note:"咖啡 ¥28",done:false,hor:"today"},
- {t:"回复合作邮件",k:"heavy",note:"3 封",done:false,hor:"short"},
- {t:"灵感墙贴一张",k:"daily",note:"选题待定",done:false,hor:"short"},
- {t:"整理项目文档",k:"daily",note:"API/架构",done:false,hor:"short",ten:"持续 7 天"},
- {t:"学习 React 新特性",k:"imp",note:"并发渲染",done:false,hor:"mid",ten:"持续 12 天"},
- {t:"读完《认知觉醒》",k:"heavy",note:"8/12 章",done:false,hor:"mid",dl:"7天后截止"},
- {t:"提升团队协作效率",k:"imp",note:"周会流程",done:false,hor:"long",ten:"持续 22 天"}
-];
-if(!S.ideas.length)S.ideas=[{t:"做一个 ikun 主题的开屏动画"},{t:"周报模板化，省半小时"},{t:"周末拍组练习室 vlog"}];
-if(!S.ledger.length)S.ledger=[{d:"早餐",a:-18,ts:(TODAY().getTime()-3*86400000)},{d:"打车",a:-24,ts:(TODAY().getTime()-2*86400000)},{d:"咖啡",a:-28,ts:(TODAY().getTime()-1*86400000)},{d:"超市采购",a:-86,ts:(TODAY().getTime()-4*86400000)},{d:"午饭",a:-32,ts:(TODAY().getTime()-6*86400000)},{d:"工资入账",a:8000,ts:(TODAY().getTime()-12*86400000)},{d:"兼职稿费",a:600,ts:(TODAY().getTime()-30*86400000)}];
-if(!S.moodLog)S.moodLog=[];
-if(!S.moodPick)S.moodPick=4;
-/* 一次性铺点演示数据（只在首次生成时写，之后用户改成什么样就留什么样） */
-if(!S.seeded){
-  S.seeded=1;
-  S.moodLog=[{ts:(TODAY().getTime()-86400000+21*3600000),m:4,t:"今天练完球心情很好，投进了三个三分。"},
-             {ts:(TODAY().getTime()-3*86400000+23*3600000),m:2,t:"PPT 改到第三版还是不满意，有点烦。"}];
-}
-}
-
 /* 【一次性清理历史演示数据 · 11-17】
-   历史版本新装用户被 seedDemo 灌过 12 条假待办 / 3 条灵感 / 4 个假习惯 /
+   历史版本新装用户被旧的演示数据逻辑灌过 12 条假待办 / 3 条灵感 / 4 个假习惯 /
    7 笔假账（含 30 天前的「兼职稿费」，是「第 31 天练习」的来源）/ 2 条假心情。
-   即使 seedDemo 已停用，这些已落盘的数据也不会自己消失。
+   即使当初灌数据的逻辑已经删掉，这些已落盘的数据也不会自己消失。
    本函数只删「标题 / 金额 / 文本完全匹配种子特征」的条目 —— 用户改过的、或后来
    自己新建的同名条目一律不动（A 方案：精确匹配，宁可留一半也不误删）。
    执行完打 demoCleaned 标记，之后启动不再运行。
@@ -240,68 +132,78 @@ function switchView(v){
 document.querySelectorAll('[data-go]').forEach(function(b){b.addEventListener('click',function(){switchView(b.dataset.go);});});
 
 /* 待办 */
-var TRASH_SVG='<svg class="trash-svg" viewBox="0 -10 64 74" aria-hidden="true">'+
-  '<rect class="trash-bin" x="16" y="24" width="32" height="30" rx="3" ry="3"/>'+
-  '<g class="lid-group">'+
-    '<rect class="trash-lid" x="12" y="12" width="40" height="6" rx="2" ry="2"/>'+
-    '<rect class="trash-lid" x="26" y="8" width="12" height="4" rx="2" ry="2"/>'+
-  '</g></svg>';
+/* 11-25 用户给的删除按钮（Uiverse 展开式）：墨黑圆点 + 垃圾桶图标，
+   悬停时横向拉开成橙红药丸、图标放大并下移滑出、文字从上方落进来。
+   机制/时长/位移全部照原码，只把颜色换成本子的墨黑与球场橙。
+   外面套一个固定尺寸的 .delslot 槽：按钮在槽里靠右锚定，展开只往左长，
+   不会把旁边的金额、关闭按钮挤跑。 --db 是唯一尺寸源（圆直径）。 */
+var DEL_ICO='<svg class="delbtn-ico" viewBox="0 0 448 512" aria-hidden="true">'+
+  '<path d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z"/></svg>';
+function delBtnHTML(slotCls,attr,label){
+  return '<span class="delslot '+(slotCls||'')+'">'+
+    '<button class="delbtn" type="button"'+(attr?' '+attr:'')+' aria-label="'+(label||'删除')+'">'+DEL_ICO+'</button></span>';
+}
 var KLAB={imp:["重要","imp"],daily:["日常","daily"],heavy:["重点","heavy"]};
 /* FLIP 补位用的稳定 id：挂在 it 对象上（WeakMap），不写进存储 —— 3.0.1 老用户的数据文件一字节不动。
    重排前后靠它认出「同一张卡」，才能算出该从哪儿滑到哪儿。 */
 var _todoIds=new WeakMap(),_todoIdSeq=0;
 function todoId(it){if(!_todoIds.has(it))_todoIds.set(it,'c'+(++_todoIdSeq));return _todoIds.get(it);}
-/* 备注空态文案 + 背面标签行的铅笔按钮（手写内联 SVG，墨黑描边 / 纸色实色 / 硬投影）。
-   11-18 补：原来备注只能在「新增待办」时填一次，没填就再也没有入口 —— 现在背面随时能补写。 */
-var NOTE_EMPTY='这条还没写备注，回来补一笔。';
-var NOTE_SVG='<svg viewBox="0 0 24 24" aria-hidden="true">'+
-  '<path d="M4.5 19.5h4l10-10a2.1 2.1 0 0 0 0-3l-1-1a2.1 2.1 0 0 0-3 0l-10 10v4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>'+
-  '<path d="M14.8 7.2l3 3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'+
+/* 11-25 用户定：卡片完成走单击圆圈（无 400ms 按住），点一下就走 toggleTodo 的原完成动画。 */
+var CHK_SVG='<svg viewBox="0 0 42 42" aria-hidden="true">'+
+  '<circle class="base" cx="21" cy="21" r="16"></circle>'+
+  '<circle class="prog" cx="21" cy="21" r="16"></circle>'+
+  '<path class="tick" d="M13 21.2l5.2 5.2L29 15.6"></path>'+
   '</svg>';
+/* 分组头折叠箭头：右向折线，折叠时 rotate(-90) 变下向。 */
+var GRP_CARET_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
+  '<path d="M9 6l6 6-6 6"></path>'+
+  '</svg>';
+/* 11-25 用户最终定：纵向行式列表 + 进行中/历史/已完成分组。
+   · 一行一条：完成圆圈 + 等级标签 + 标题 + 备注摘要。行尾的箭头和垃圾桶按截图要求去掉了，
+     整行点开「任务详情」（跟工作日报详情同一套 view 弹窗）：标题/备注/等级在那儿改，
+     删除也放在详情里（带二次确认），列表上不留会误触的入口。
+   · 列表高度永远稳定：没有就地浮层，不会盖住下面几行，也不会有按钮被面板挡住。 */
 function tcard(it){
   var c=ce('div','tcard'+(it.done?' done':''));
   c.dataset.cid=todoId(it);
   var k=KLAB[it.k]||KLAB.daily;
-  c.innerHTML='<div class="flip-inner">'+
-      '<div class="flip-face flip-front">'+
-        '<div class="row1"><span class="tag3 '+k[1]+'">'+k[0]+'</span></div>'+
-        '<div class="ttl">'+esc(it.t)+'</div>'+
-        '<button class="del trash-btn" type="button" title="删除" aria-label="删除这条">'+TRASH_SVG+'</button>'+
-      '</div>'+
-      '<div class="flip-face flip-back">'+
-        '<div class="bk-label"><span>NOTE / 备注</span>'+
-          '<button class="bk-edit" type="button" title="写备注" aria-label="给这条写备注">'+NOTE_SVG+'</button></div>'+
-        '<div class="bk-note">'+esc(it.note||NOTE_EMPTY)+'</div>'+
-        '<div class="bk-status"><span class="st-do">○ 进行中</span><span class="st-done">● 已完成</span></div>'+
-      '</div>'+
-    '</div>';
-  var front=c.querySelector('.flip-front'),back=c.querySelector('.flip-back');
-  var b=ce('button','hold-btn');b.type='button';b.dataset.glow='true';b.dataset.phase='idle';b.innerHTML=holdBtnHTML();
-  front.appendChild(b);
-  installHold(b,{holdTime:400,resetAfter:600,getDone:function(){return it.done;},onComplete:function(){toggleTodo(it,c);}});
-  back.inert=true;
-  function flip(on){c.classList.toggle('flipped',on);front.inert=on;back.inert=!on;}
-  c.addEventListener('click',function(e){
-    if(e.target.closest('.hold-btn')||e.target.closest('.del')||e.target.closest('.bk-edit'))return;
-    flip(!c.classList.contains('flipped'));
+  c.innerHTML=
+      /* 悬停洗色层（Uiverse 那两枚滑入的圆放这里，自己 overflow:hidden 按圆角裁，行本身不裁 → 完成动画飞出去的大拇指不会被切） */
+      '<span class="hwash" aria-hidden="true"></span>'+
+      '<button class="cbtn'+(it.done?' done':'')+'" type="button" aria-label="'+(it.done?'取消完成':'点一下完成')+'">'+CHK_SVG+'</button>'+
+      '<div class="acc-head" role="button" tabindex="0" title="点开看这件的详情">'+
+        '<span class="acc-tag '+k[1]+'">'+k[0]+'</span>'+
+        '<span class="acc-ttl">'+esc(it.t)+'</span>'+
+        '<span class="acc-desc">'+(it.note?esc(it.note):'还没写备注')+'</span>'+
+      '</div>';
+  /* 点行（含键盘 Enter / 空格）打开任务详情：标题、备注、等级都在那儿改 */
+  var head=c.querySelector('.acc-head');
+  head.addEventListener('click',function(){showTodoDetail(it);});
+  head.addEventListener('keydown',function(e){
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();showTodoDetail(it);}
   });
-  c.querySelector('.del').addEventListener('click',function(e){e.stopPropagation();confirmDelete('确定删除这条吗？',function(){
-    if(it.hor!=='today')logGoal(it.t,it.hor,'removed');
-    S.todos=S.todos.filter(function(x){return x!==it;});save();renderTodos();paintHolidayCard();});});
-  /* 背面铅笔：补写 / 修改备注。不重渲染整张卡（会翻回正面、重播入场动画），
-     只改这一个文本节点；数据 save() 走同一条节流落盘路径。 */
-  var editBtn=c.querySelector('.bk-edit');
-  if(editBtn)editBtn.addEventListener('click',function(e){
-    e.stopPropagation();
-    openModal(it.note?'改备注':'写备注',{area:true,onlyArea:true,ph:'给这条补一句备注…',ctx:{type:'note',it:it,card:c}});
-    modalArea.value=it.note||'';
-    setTimeout(function(){modalArea.focus();},40);
-  });
+  /* 完成圆圈：单击直接完成/取消，沿用 toggleTodo 原流程（小手星 + 跳跃 + 沉到已完成组）。 */
+  c.querySelector('.cbtn').addEventListener('click',function(e){e.stopPropagation();toggleTodo(it,c);});
   return c;
+}
+/* 分组头：进行中 / 历史 / 已完成，点一下折叠。
+   11-25 用户定：不要后面的统计数字（数字挤在右侧像表格），标签文字也调小。 */
+function groupHead(label,cls,collapsed){
+  var h=ce('div','grp-head '+(cls||'')+(collapsed?' collapsed':''));
+  h.innerHTML='<span class="grp-caret" aria-hidden="true">'+GRP_CARET_SVG+'</span><span class="grp-label">'+label+'</span>';
+  h.setAttribute('role','button');h.setAttribute('tabindex','0');
+  function toggle(){
+    var on=h.classList.toggle('collapsed');
+    var body=h.nextElementSibling;
+    if(body&&body.classList.contains('grp-body'))body.classList.toggle('grp-hide',on);
+  }
+  h.addEventListener('click',toggle);
+  h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}});
+  return h;
 }
 function updateStats(){
   $('#ideaCnt').textContent=S.ideas.length+' 张';
-  paintHolidayCard();updateStatCard();
+  paintHolidayCard();
 }
 /* 空轨道提示：没有卡片时给一句引导，避免看着像加载失败 */
 function emptyTrack(txt){var d=ce('div','track-empty');d.textContent=txt;return d;}
@@ -311,93 +213,59 @@ function emptyTrack(txt){var d=ce('div','track-empty');d.textContent=txt;return 
 var PAGE_SIZE=6;
 var pageState={today:0,hor:0};
 function pageOf(list,key){
-  var p=pageState[key]||0;
-  var pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));
-  if(p>=pages)p=pages-1;if(p<0)p=0;pageState[key]=p;
-  return {items:list.slice(p*PAGE_SIZE,(p+1)*PAGE_SIZE),page:p,pages:pages};
+  /* 11-25 方案 C+D：纵向行式列表，全部任务一次显示，靠 .main 纵向滚动；
+     不再分页。保留 {page,pages} 结构让翻页/滚轮回调无需改动（pages 恒为 1）。 */
+  return {items:list,page:0,pages:1};
 }
 function paintPage(tr,carousel,pg){
   tr.innerHTML='';
   if(!pg.items.length)tr.appendChild(emptyTrack(tr.id==='todayTrack'?'今天还未开团 · 点「＋ 来一段」记一条':'目标还未开团 · 点「＋ 加一个」'));
-  else pg.items.forEach(function(it){tr.appendChild(tcard(it));});
+  else{
+    /* 方案 D 分组：进行中 / 历史 / 已完成。
+       · 进行中 = 今天录入且未完成
+       · 历史   = 之前日期录入、今天仍未完成的（跨天顺延下来的），仅今日待办有此组
+       · 已完成 = done 的，收起不占视线
+       pg.items 已经过 doneLast（未完成在前、完成在后），这里再按日期切一刀。 */
+    var isToday=tr.id==='todayTrack';
+    var tk=dayKey(TODAY());
+    var open=[],hist=[],done=[];
+    pg.items.forEach(function(x){
+      if(x.done)done.push(x);
+      else if(isToday&&x.d&&x.d<tk)hist.push(x);
+      else open.push(x);
+    });
+    if(open.length){
+      tr.appendChild(groupHead('进行中','g-open',false));
+      var ob=ce('div','grp-body');open.forEach(function(it){ob.appendChild(tcard(it));});tr.appendChild(ob);
+    }
+    if(hist.length){
+      tr.appendChild(groupHead('历史','g-hist',false));
+      var hb=ce('div','grp-body');hist.forEach(function(it){hb.appendChild(tcard(it));});tr.appendChild(hb);
+    }
+    if(done.length){
+      tr.appendChild(groupHead('已完成','g-done',true));
+      var db=ce('div','grp-body grp-hide');done.forEach(function(it){db.appendChild(tcard(it));});tr.appendChild(db);
+    }
+  }
   if(carousel){
     var prev=carousel.querySelector('.prev'),next=carousel.querySelector('.next');
     if(prev)prev.disabled=pg.page<=0;
     if(next)next.disabled=pg.page>=pg.pages-1;
   }
 }
-/* 11-19 用户定：完成的任务自动沉到末尾，未完成的挤到前面，任务多时不用翻页找。
-   只在渲染层排序 —— 不改 S.todos 的存储顺序，3.0.1 老用户的数据文件一字节不动。
-   filter 返回新数组，sort 不会污染原数据；同组内保持原有先后（V8 稳定排序）。 */
-function byDone(a,b){return (a.done?1:0)-(b.done?1:0);}
+/* 11-25 用户定：卡片可长按拖动换位，顺序永久记住 —— 所以渲染直接用 S.todos 数组顺序，
+   不再按完成状态重排。filter 返回新数组、不污染原数据；拖动落位时重排的就是数组本身。
+   连带：完成任务不再自动沉底，就地变绿划线（顺序完全由用户拖的说了算）。 */
 /* 11-20 方向一：两个池子取代「今日 / 短·中·长」。
    今日待办 = hor==='today'；长期目标 = 其余所有 hor（老数据的 short/mid/long 自动归位，
    一个字节都不用迁移）。边界只在这里定义一次，渲染/翻页/新增都复用。 */
-function todayTodos(){return S.todos.filter(function(x){return x.hor==='today';}).sort(byDone);}
-function goalTodos(){return S.todos.filter(function(x){return x.hor!=='today';}).sort(byDone);}
-/* FLIP 补位：手机桌面删 App 的观感 —— 一张卡消失后，后面的卡平滑滑到新位置。
-   原理：重排前记下每张卡的位置（First），重排后用 WAAPI 把它从旧位置 translate 回新位置（Last→Invert→Play）。
-   只动 transform，不碰宽高/left，符合结构不变量；reduced-motion 直接跳过。 */
-function captureRects(tr){
-  var m={};
-  [].forEach.call(tr.querySelectorAll('.tcard'),function(c){
-    if(c.dataset.cid)m[c.dataset.cid]=c.getBoundingClientRect();
-  });
-  return m;
+/* 11-25 用户定：完成的任务自动沉到同组末尾，未完成之间仍保持 S.todos 数组顺序（拖动顺序不丢）。
+   稳定排序——只重排渲染视图，不改底层数组，取消完成后自然回到未完成区。 */
+function doneLast(list){
+  return list.filter(function(x){return !x.done;}).concat(list.filter(function(x){return !!x.done;}));
 }
-/* delayPlay：>0 时先把卡片 invert 到旧位置「按住不动」，等这么久再 play 滑到新位置。
-   用来实现「卡片跳跃完成后，后面的才开始补位」——DOM 顺序已重排正确，只是视觉上先定住。
-   返回一个 play 函数供需要时提前触发。 */
-function reorderWithFlip(tr,first,skipCid,delayPlay){
-  if(!tr){renderTodos();return function(){};}
-  var noAnim=document.body.classList.contains('no-motion')||
-    (window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  if(noAnim||!first){renderTodos();return function(){};}
-  renderTodos();   /* 重建轨道；tr 元素本身不变，只是 innerHTML 换了 */
-  var moves=[],doneCard=null;
-  [].forEach.call(tr.querySelectorAll('.tcard'),function(c){
-    if(c.dataset.cid===skipCid){doneCard=c;return;} /* 刚完成的卡不滑：它走自己的淡出/入场 */
-    var f=first[c.dataset.cid];
-    if(!f)return;                                  /* 从下一页补进来的新卡：交给 rise 淡入 */
-    var l=c.getBoundingClientRect();
-    var dx=f.left-l.left,dy=f.top-l.top;
-    if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
-    moves.push({c:c,dx:dx,dy:dy});
-  });
-  var played=false;
-  function play(){
-    if(played)return;played=true;
-    moves.forEach(function(m){
-      /* opacity:1 盖住 .tcard 的 rise 入场（否则旧卡重排时会闪一下淡入）；
-         WAAPI 优先级高于 CSS animation，transform 也一并接管。 */
-      m.c.animate([
-        {transform:'translate('+m.dx+'px,'+m.dy+')',opacity:1},
-        {transform:'translate(0,0)',opacity:1}
-      ],{duration:380,easing:'cubic-bezier(.22,1,.36,1)'});
-    });
-  }
-  if(delayPlay>0){
-    /* 先定在旧位置：用 fill:forwards 的瞬时动画把 invert 状态钉住，直到 play 时取消 */
-    moves.forEach(function(m){
-      m.hold=m.c.animate(
-        [{transform:'translate('+m.dx+'px,'+m.dy+')',opacity:1},
-         {transform:'translate('+m.dx+'px,'+m.dy+')',opacity:1}],
-        {duration:100000,fill:'forwards'});
-    });
-    /* 刚完成的卡已在重排后出现在新位置（末尾），但幽灵还在原位播跳跃 ——
-       此刻页面会有两张同一张卡。先把它藏起来，play 时再淡入，避免「排序和跳跃叠在一起」。 */
-    if(doneCard)doneCard.style.visibility='hidden';
-    var oldPlay=play;
-    play=function(){
-      if(played)return;
-      moves.forEach(function(m){if(m.hold){m.hold.cancel();m.hold=null;}});
-      if(doneCard){doneCard.style.visibility='';}
-      oldPlay();
-    };
-    setTimeout(play,delayPlay);
-  }else play();
-  return play;
-}
+function todayTodos(){return doneLast(S.todos.filter(function(x){return x.hor==='today';}));}
+function goalTodos(){return doneLast(S.todos.filter(function(x){return x.hor!=='today';}));}
 function renderTodos(){
   var tr=$('#todayTrack');
   if(tr)paintPage(tr,tr.closest('.carousel'),pageOf(todayTodos(),'today'));
@@ -409,16 +277,8 @@ function renderHorTodos(){
   paintPage(tr,tr.closest('.carousel'),pageOf(goalTodos(),'hor'));
 }
 /* 切当前 tab：today | hor。偏好不落盘（下次打开默认今日） */
-/* 历史页签内子视图：plan（今日任务历史）| goals（阶段性任务历史） */
-var inlineHistTab='plan',inlineHistDay='';
-function renderInlineHist(){
-  var pane=$('#inlineHistPane');if(!pane)return;
-  pane.innerHTML=historyPaneHTML(inlineHistTab,inlineHistDay);
-  var btns=document.querySelectorAll('.hist-pane .ph-tab');
-  btns.forEach(function(b){b.classList.toggle('on',b.dataset.tab===inlineHistTab);});
-}
-function setTaskTab(tab,focusDay){
-  if(tab!=='today'&&tab!=='hor'&&tab!=='hist')tab='today';
+function setTaskTab(tab){
+  if(tab!=='today'&&tab!=='hor')tab='today';
   /* 页签改成 radio + label 后，程序化切换必须把 radio 的 checked 一起改：
      glider 的位置只认 :checked，不认 .on 类，漏了就会「面板换了、滑块没动」。 */
   document.querySelectorAll('.todo-tabs input[type=radio]').forEach(function(r){r.checked=(r.dataset.tab===tab);});
@@ -427,10 +287,6 @@ function setTaskTab(tab,focusDay){
     b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');
   });
   document.querySelectorAll('.todo-panel').forEach(function(p){p.classList.toggle('on',p.dataset.panel===tab);});
-  /* 加号跟着页签走：历史页没有新增入口，藏起来但不摘掉占位。 */
-  var add=document.querySelector('#taskAdd');
-  if(add)add.style.visibility=(tab==='hist')?'hidden':'visible';
-  if(tab==='hist'){inlineHistDay=focusDay||'';renderInlineHist();}
 }
 /* glider 是 CSS 里 1/3 等分宽的滑块，位置完全由 :checked 决定，
    不再需要 JS 量按钮宽度（旧的 placeTabSlider 是空函数，11-18 已删）。 */
@@ -443,35 +299,22 @@ function toggleTodo(it,card){
   if(it.hor!=='today')logGoal(it.t,it.hor,it.done?'done':'undone');
   save();
   updateStats();
-  /* 这里刻意不 toggle done class：完成动画期间卡片保持原样停在原位，
-     外观更新等动画播完、重排后由 tcard 按 it.done 自然渲染，避免「已完成的卡还在前排」的中间态。 */
-  var tr=card?card.parentNode:null;
-  var grid=tr&&tr.classList.contains('task-grid')?tr:null;
+  /* 11-25 用户定：完成自动沉底（doneLast 稳定排序）；未完成之间保留拖动顺序。
+     完成动画保留小手星 + 跳跃（820ms），播完重建为 done 态并沉到末尾。 */
+  var grid=card?card.closest('.task-grid'):null;
   var canAnim=!!(card&&card.animate&&grid&&
     !document.body.classList.contains('no-motion')&&
     !(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches));
   if(it.done&&card&&canAnim){
-    /* 严格串行（用户 11-19 定）：①原卡上播小手星 + 跳跃，跳起→落回原位（820ms）；
-       ②落回后原卡缩小消失（280ms）；③消失完才重排 DOM + 其余卡 FLIP 补位。
-       排序动画绝不和跳跃重叠。
-       用独立 setTimeout 串联，不挂动画 onfinish —— replayViewAnim 的 cancel() 会吞掉 onfinish。
-       计时到点若卡片已不在轨道（切走/翻页重建了 DOM），直接 renderTodos 兜底。 */
     showDoneBurst(card);                                /* 小手星 + 820ms 跳跃，在真实的原卡上 */
+    /* 不挂 onfinish —— replayViewAnim 的 cancel() 会吞掉它；用独立 setTimeout。
+       到点若卡片已不在轨道（切走/翻页/开备注重建了 DOM），直接 renderTodos 兜底。 */
     setTimeout(function(){
       if(!grid.contains(card)){renderTodos();return;}
-      card.animate([
-        {transform:'scale(1)',opacity:1},
-        {transform:'scale(1.04)',opacity:1,offset:.3},
-        {transform:'scale(.68)',opacity:0}
-      ],{duration:280,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
-      setTimeout(function(){
-        if(!grid.contains(card)){renderTodos();return;}
-        var first=captureRects(grid);                   /* 消失完、重排前，记录其余卡位置 */
-        reorderWithFlip(grid,first,todoId(it));
-      },290);
-    },850);
+      renderTodos();                                    /* 就地重建为 done 态，位置不变 */
+    },840);
   }else{
-    /* 取消完成 / 无动画环境：下一个 tick 重排，避免打断 installHold 收尾（phase/labels）。 */
+    /* 取消完成 / 无动画环境：下一个 tick 重建，让 done 态先落到 DOM 上。 */
     setTimeout(function(){renderTodos();},0);
   }
 }
@@ -507,69 +350,6 @@ function showDoneBurst(card){
   ],{duration:820,fill:'none'});
   anim.onfinish=function(){card.style.zIndex='';};
   anim.oncancel=function(){card.style.zIndex='';};
-}
-
-/* 按住确认完成：把 HoldButton(React) 移植为原生实现 */
-function holdBtnHTML(){
-  var inner='<span class="hold-btn__idle">按住完成</span><span class="hold-btn__done">已完成 ✓</span>';
-  return '<span class="hold-btn__pulse"></span>'+
-    '<span class="hold-btn__label">'+inner+'</span>'+
-    '<span class="hold-btn__clip">'+
-      '<span class="hold-btn__fill"><span class="hold-btn__label hold-btn__label--fill">'+inner+'</span></span>'+
-      '<span class="hold-btn__crest"><span class="hold-btn__label hold-btn__label--fill">'+inner+'</span></span>'+
-    '</span>';
-}
-function installHold(btn,opts){
-  var holdTime=opts.holdTime||800,releaseTime=opts.releaseTime||200,resetAfter=opts.resetAfter!=null?opts.resetAfter:0;
-  var phase='idle',input=null,g={pointerId:null,start:0,rect:null};
-  var mt={raf:0,p:0,from:0,to:0,start:0},timers={complete:0,reset:0};
-  function setPhase(p,k){phase=p;input=k;btn.dataset.phase=p;if(k)btn.dataset.input=k;else delete btn.dataset.input;}
-  function drive(to,dur,ease){cancelAnimationFrame(mt.raf);mt.from=mt.p;mt.to=to;mt.start=performance.now();
-    function step(now){var t=dur>0?Math.min(1,(now-mt.start)/dur):1;mt.p=mt.from+(mt.to-mt.from)*ease(t);
-      btn.style.setProperty('--hb-p',mt.p.toFixed(4));if(t<1){mt.raf=requestAnimationFrame(step);return;}mt.raf=0;if(mt.to===1)complete();}
-    mt.raf=requestAnimationFrame(step);}
-  function updateLabels(){
-    var done=opts.getDone?opts.getDone():false;
-    var idle=btn.querySelector('.hold-btn__idle');
-    if(idle)idle.textContent=done?'已完成 ✓':'按住完成';
-    btn.style.setProperty('--hb-bg',done?'var(--mint)':'var(--ink)');
-    btn.style.setProperty('--hb-text',done?'#fff':'var(--cream)');
-  }
-  function complete(){
-    if(phase!=='holding')return;
-    if(performance.now()-g.start<holdTime-50)return;
-    clearTimeout(timers.complete);
-    if(opts.onComplete)opts.onComplete();
-    if(opts.getDone&&opts.getDone()){
-      setPhase('done',input);
-      timers.reset=setTimeout(function(){
-        if(opts.getDone&&opts.getDone()){setPhase('idle',null);drive(0,releaseTime,function(t){return 1-Math.pow(1-t,3);});}
-        updateLabels();
-      },resetAfter||0);
-    } else {
-      setPhase('idle',null);drive(0,releaseTime,function(t){return 1-Math.pow(1-t,3);});
-    }
-    updateLabels();
-  }
-  function begin(k){if(btn.disabled||phase!=='idle')return false;g.start=performance.now();g.rect=btn.getBoundingClientRect();
-    setPhase('holding',k);drive(1,holdTime,function(t){return t;});timers.complete=setTimeout(complete,holdTime+100);return true;}
-  function release(o){o=o||{};if(phase!=='holding')return;clearTimeout(timers.complete);
-    var held=performance.now()-g.start;setPhase('idle',null);drive(0,releaseTime,function(t){return 1-Math.pow(1-t,3);});
-    if(!o.drifted&&held<250&&opts.onTap)opts.onTap();}
-  btn.addEventListener('pointerdown',function(e){if(e.button!==0||!e.isPrimary||g.pointerId!==null)return;if(!begin('pointer'))return;g.pointerId=e.pointerId;try{e.currentTarget.setPointerCapture(e.pointerId);}catch(_){}});
-  btn.addEventListener('pointermove',function(e){if(e.pointerId!==g.pointerId)return;var r=g.rect;if(!r)return;
-    var out=e.clientX<r.left-10||e.clientX>r.right+10||e.clientY<r.top-10||e.clientY>r.bottom+10;if(out)release({drifted:true});});
-  function endP(e){if(e.pointerId!==g.pointerId)return;g.pointerId=null;try{if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);}catch(_){}release();}
-  btn.addEventListener('pointerup',endP);
-  btn.addEventListener('pointercancel',function(e){if(e.pointerId===g.pointerId){g.pointerId=null;release({drifted:true});}});
-  btn.addEventListener('lostpointercapture',function(e){if(e.pointerId===g.pointerId){g.pointerId=null;release({drifted:true});}});
-  btn.addEventListener('pointerleave',function(e){if(e.pointerType!=='touch'&&g.pointerId!==null){g.pointerId=null;release({drifted:true});}});
-  btn.addEventListener('contextmenu',function(e){e.preventDefault();});
-  btn.addEventListener('keydown',function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)begin('key');}});
-  btn.addEventListener('keyup',function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();if(input==='key')release();}});
-  function measure(){btn.style.setProperty('--hb-w',btn.offsetWidth+'px');btn.style.setProperty('--hb-h',btn.offsetHeight+'px');}
-  measure();if(window.ResizeObserver){var ro=new ResizeObserver(measure);ro.observe(btn);}
-  updateLabels();
 }
 
 /* 右栏「下个假期」：全部从 holidays.js 的离线数据算，不联网。
@@ -639,86 +419,11 @@ function paintHolidayCard(now){
   var note=dd===1?'明天就放假啦':(work>0?('中间还要上 '+work+' 天班'):'假期就在眼前');
   setCard(dd,'天后',next.name+' · '+len+' 天',note,pct);
 }
-/* 环形进度：dashoffset 和中心数字用同一段 rAF 插值，两者才对得上；
-   纯 CSS transition 只能动环，数字会硬跳。 */
-var ringPrev={p:0,done:0,total:0},ringRAF=0;
-function setRingNow(p,done,total){
-  var fg=$('#fitRingFg');if(fg)fg.style.strokeDashoffset=String(100-p);
-  var d=$('#fitRingDone'),t=$('#fitRingTot');
-  if(d)d.textContent=done;if(t)t.textContent=total;
-  var box=$('#fitRingBox');if(box)box.classList.toggle('is-empty',total===0);
-}
-function animateRing(p,done,total){
-  var fg=$('#fitRingFg');if(!fg)return;
-  var dEl=$('#fitRingDone'),tEl=$('#fitRingTot'),box=$('#fitRingBox');
-  var fromP=ringPrev.p,fromD=ringPrev.done;
-  ringPrev={p:p,done:done,total:total};
-  if(tEl)tEl.textContent=total;
-  // 动效关掉、或数值没变（比如只是保存了一次）就别重播
-  if(document.body.classList.contains('no-motion')||(fromP===p&&fromD===done)){
-    setRingNow(p,done,total);return;
-  }
-  cancelAnimationFrame(ringRAF);
-  var t0=null,dur=720;
-  function step(ts){
-    if(t0===null)t0=ts;
-    var k=Math.min(1,(ts-t0)/dur);
-    var e=1-Math.pow(1-k,3);                 // easeOutCubic：先快后缓，像球进网
-    fg.style.strokeDashoffset=String(100-(fromP+(p-fromP)*e));
-    if(dEl)dEl.textContent=Math.round(fromD+(done-fromD)*e);
-    if(k<1){ringRAF=requestAnimationFrame(step);}
-    else{
-      if(box){
-        box.classList.toggle('is-empty',total===0);
-        if(p>=100&&fromP<100){                 // 刚好打满：整环弹一下
-          box.classList.add('is-full');
-          setTimeout(function(){box.classList.remove('is-full');},700);
-        }
-      }
-    }
-  }
-  ringRAF=requestAnimationFrame(step);
-}
-
-/* 今日概览卡 · 全部指标直接从 S 计算，任何 save() 后自动刷新 */
-function updateStatCard(){
-  if(typeof $!=='function')return;
-  var ring=$('#fitRingFg');if(!ring)return;
-  var all=S.todos||[],ad=all.filter(function(x){return x.done;}).length;
-  var td=all.filter(function(x){return x.hor==='today';});
-  var dn=td.filter(function(x){return x.done;}).length;
-  var p=td.length?Math.round(dn/td.length*100):0;
-  animateRing(p,dn,td.length);
-  var rb=$('#fitRingBox');if(rb)rb.setAttribute('aria-label','今日完成 '+dn+' / '+td.length+' 条，命中率 '+p+'%');
-  var histDone=0;
-  Object.keys(S.planDays||{}).forEach(function(k){histDone+=(S.planDays[k].done||0);});
-  /* 目标完成按「完成事件」计，不能按每天快照累加（目标完成后会天天出现在快照里） */
-  var goalDoneN=(S.goalLog||[]).filter(function(g){return g.action==='done';}).length;
-
-  /* 日报累计 + 阶段性任务（11-17 定：连续天数换成阶段性任务统计，
-     和旁边「今日待办」一样给 完成/总数，一眼看出阶段目标推进到哪了） */
-  var jrns=S.journals||[];
-  var gsAll=all.filter(function(x){return x.hor!=='today';});
-  var gsDone=gsAll.filter(function(x){return x.done;}).length;
-
-  var vals=[
-    ['fitJournal',jrns.length+' 篇','日报累计'],
-    ['fitStage',gsDone+'/'+gsAll.length,'阶段性任务完成'],
-    ['fitTodayTask',dn+'/'+td.length,'今日待办'],
-    ['fitDone',(histDone+dn+goalDoneN)+' 条','历史累计完成']
-  ];
-  vals.forEach(function(v){
-    var el=$('#'+v[0]);if(!el)return;
-    el.textContent=v[1];
-    var tile=el.closest('.fit-tile');if(tile)tile.setAttribute('aria-label',v[2]+' '+v[1]);
-  });
-}
-
 /* 灵感 */
 function renderIdeas(){
   var n=$('#notes');n.innerHTML='';
   S.ideas.forEach(function(it,idx){
-    var d=ce('div','note');d.innerHTML='<span class="pin"></span><div class="tx">'+esc(it.t)+'</div><button class="x trash-btn" type="button" aria-label="删除便签">'+TRASH_SVG+'</button>';
+    var d=ce('div','note');d.innerHTML='<span class="pin"></span><div class="tx">'+esc(it.t)+'</div>'+delBtnHTML('x','','删除这张便签')+'';
     d.querySelector('.x').addEventListener('click',function(){confirmDelete('确定撕掉这张灵感吗？',function(){S.ideas.splice(idx,1);save();renderIdeas();renderTodos();});});
     n.appendChild(d);
   });
@@ -742,7 +447,7 @@ function renderLedger(){
     groups[mk].forEach(function(o){
       var e=o.e,idx=o.idx;
       var r=ce('div','ledger-row');
-      r.innerHTML='<div class="d">'+esc(e.d)+'</div><div class="a '+(e.a<0?'out':'in')+'">'+(e.a<0?'-':'+')+'¥'+Math.abs(e.a)+'</div><button class="x trash-btn" type="button" aria-label="删除这笔">'+TRASH_SVG+'</button>';
+      r.innerHTML='<div class="d">'+esc(e.d)+'</div><div class="a '+(e.a<0?'out':'in')+'">'+(e.a<0?'-':'+')+'¥'+Math.abs(e.a)+'</div>'+delBtnHTML('x flow','','删除这笔账目')+'';
       r.querySelector('.x').addEventListener('click',function(){confirmDelete('确定删除这笔账目吗？',function(){S.ledger.splice(idx,1);save();renderLedger();});});
       gh.appendChild(r);
     });
@@ -821,12 +526,9 @@ function showMoodDetail(it){
   var html='<div class="jview-date">'+esc(dateStr)+' <span>'+FACE[(it.m||3)-1]+'</span></div>'+
     '<div class="jview-text">'+esc(it.t)+'</div>'+
     '<div class="jview-acts">'+
-      '<button class="jview-btn danger" type="button" data-md-del>删除</button>'+
-      '<button class="jview-btn neutral" type="button" data-md-close>关闭</button>'+
+      ''+delBtnHTML('','data-md-del','删掉这篇心情日记')+''+
     '</div>';
   openModal('心情日记详情',{view:true,viewHtml:html});
-  var cls=modalView.querySelector('[data-md-close]');
-  if(cls)cls.addEventListener('click',closeModal);
   var del=modalView.querySelector('[data-md-del]');
   if(del)del.addEventListener('click',function(){
     confirmDelete('删掉这篇心情日记？',function(){
@@ -836,6 +538,16 @@ function showMoodDetail(it){
       toast('已删除这篇心情日记 🗑️');
     });
   });
+}
+/* 日报正文结构：静态一层 + 滚动一层（里面放两段相同正文，位移 -50% 正好一段，首尾接得上）。
+   时长按字数给（约 0.18s/字，≈80px/s），短文不至于一闪而过。
+   编辑完正文必须用这个函数重刷（别直接写 textContent）—— 一覆盖就把滚动层抹掉，
+   这条日报就再也滚不起来了，重开应用才恢复。 */
+function journalBodyHTML(text){
+  var txt=esc(text||'');
+  var dur=Math.max(6,Math.round((text||'').length*0.18));
+  return '<span class="jb-static">'+txt+'</span>'+
+    '<span class="jb-run" aria-hidden="true" style="--jb-dur:'+dur+'s"><span>'+txt+'</span><span>'+txt+'</span></span>';
 }
 /* 右侧「查看详情」箭头，日报与心情两个列表共用 */
 var ARROW_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 13h11.17l-4.88 4.88c-.39.39-.39 1.03 0 1.42s1.02.39 1.41 0l6.59-6.59a.996.996 0 0 0 0-1.41l-6.58-6.6a.996.996 0 1 0-1.41 1.41L16.17 11H5c-.55 0-1 .45-1 1s.45 1 1 1"/></svg>';
@@ -879,15 +591,25 @@ function makeEntry(text,key){
 function renderJournals(enterTs){
   var l=$('#journalList');l.innerHTML='';
   S.journals.forEach(function(it,idx){
-    var r=ce('div','jrow'+(enterTs&&it.ts===enterTs?' enter':''));
+    var r=ce('div','jrow run'+(enterTs&&it.ts===enterTs?' enter':''));
+    /* 详情里改了正文要回头改这一行，靠 ts 认人（index 会随增删变化，ts 不会） */
+    r.dataset.ts=it.ts;
+    r.setAttribute('role','button');
+    r.setAttribute('tabindex','0');
+    r.setAttribute('aria-label','查看这条日报详情');
     var p=it.date.split(' ');
-    r.innerHTML='<span class="jrow-fill"></span>'+
-      '<div class="jdate">'+esc(p[0]||it.date)+'<span class="wd">'+(p[1]||'')+'</span></div>'+
-      '<div class="jbody">'+esc(it.text)+'</div>'+
-      '<div class="jacts">'+
-        '<button class="jarrow" type="button" aria-label="查看这条日报详情"><span class="jarrow-sq">'+ARROW_SVG+'</span></button>'+
-      '</div>';
-    r.querySelector('.jarrow').addEventListener('click',function(e){e.stopPropagation();showJournalDetail(it);});
+    r.innerHTML='<div class="jdate">'+esc(p[0]||it.date)+'<span class="wd">'+(p[1]||'')+'</span></div>'+
+      '<div class="jbody">'+journalBodyHTML(it.text)+'</div>';
+    /* 11-25 用户定：行尾按钮去掉，整行（正文）点一下就看详情。
+       正在拖选文字复制时不要抢这一下，否则一选字就弹窗。 */
+    r.addEventListener('click',function(){
+      var sel=window.getSelection();
+      if(sel&&String(sel).length&&r.contains(sel.anchorNode))return;
+      showJournalDetail(it);
+    });
+    r.addEventListener('keydown',function(e){
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();showJournalDetail(it);}
+    });
     l.appendChild(r);
   });
   $('#journalCnt').textContent=S.journals.length+' 篇';
@@ -909,6 +631,35 @@ $('#saveJournal').addEventListener('click',function(){
   $('#journal').value='';$('#journalSaved').textContent='已存入本机 · '+todayJKey();
   toast('存好了 📓');
 });
+
+/* 11-25 用户定：统计卡换成日报式输入框，写一条任务，下面两个按钮决定落今日/长期。
+   数据结构与旧「加号弹窗」完全一致（todos.unshift + logGoal + save），老用户数据无缝兼容。 */
+function quickAddTask(hor){
+  var ti=$('#taskQuickTitle'),inp=$('#taskQuickInput');
+  if(!ti||!inp)return;
+  /* 11-25 再定：标题与备注分成两个框 —— 标题必填（它就是任务名），备注可留空。 */
+  var v=ti.value.trim(),nv=inp.value.trim();
+  if(!v){toast('先写个标题');ti.focus();return;}
+  S.todos.unshift({t:v,k:'daily',note:nv,done:false,hor:hor,d:dayKey(TODAY())});
+  if(hor!=='today')logGoal(v,hor,'added');
+  save();renderTodos();renderIdeas();paintHolidayCard();
+  ti.value='';inp.value='';
+  setTaskTab(hor==='today'?'today':'hor');
+  toast(hor==='today'?'已加进今日任务 ✦':'已加进长期目标 🎯');
+}
+(function(){
+  var t=$('#taskQuickToday'),g=$('#taskQuickGoal');
+  if(t)t.addEventListener('click',function(){quickAddTask('today');});
+  if(g)g.addEventListener('click',function(){quickAddTask('goal');});
+  var ti=$('#taskQuickTitle');
+  if(ti)ti.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();quickAddTask('today');}
+  });
+  var inp=$('#taskQuickInput');
+  if(inp)inp.addEventListener('keydown',function(e){
+    if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();quickAddTask('today');}
+  });
+})();
 
 /* 轮播箭头：任务轨道改两行网格后不滚，箭头按页切；其余视图仍用 scrollBy */
 document.querySelectorAll('.carousel').forEach(function(c){
@@ -991,8 +742,8 @@ function monthHTML(off){
     /* 法定节假日 / 调休补班：数据来自 holidays.js（离线内置，缺年份就只按周末上色） */
     var hd=(typeof window.cnHoliday==='function')?window.cnHoliday(d):null;
     var rest=!!(hd&&hd.k==='rest'),swap=!!(hd&&hd.k==='work');
+    /* 11-25 用户定：日历上的红点（有计划归档的标记）不要了 */
     var cls='cal-cell'+(out?' muted':'')+((wd===0||wd===6)?' we':'')+(calSame(d,CAL_TODAY)?' today':'')+
-      ((S.planDays&&S.planDays[dayKey(d)]&&!out)?' has-plan':'')+
       (!out&&rest?' rest':'')+(!out&&swap?' swap':'');
     /* 另起一行的 muted 日期只是补位，不标记，免得灰格里还挂「休」字 */
     var tip=out||!hd?'':(rest?hd.n+' · 放假':hd.n+' · 调休上班');
@@ -1041,84 +792,79 @@ calBody.addEventListener('scroll',syncCalLabel,{passive:true});
 renderCal();
 if(window.ResizeObserver)new ResizeObserver(function(){measureCal(false);}).observe(calBody);
 
-/* ── 本地天气（只看）────────────────────────────────────
-   位置在日历标题行右侧，和月份同一行。拿不到数据就整块 hidden，
-   日历照常显示 —— 天气是附加信息，不能因为断网影响主功能。
-   温度取整、城市放 title（国内 IP 定位返回的是拼音，直接摆在脸上不好看）。 */
-var wxEl=$('#wx');
-function paintWeather(w){
-  if(!wxEl)return;
-  if(!w||!w.icon){wxEl.hidden=true;return;}
-  var i=$('#wxIcon'),t=$('#wxTemp'),d=$('#wxText');
-  if(i)i.textContent=w.icon;
-  if(t)t.textContent=w.temp+'°';
-  if(d)d.textContent=w.text;
-  wxEl.hidden=false;
-  var tip=(w.place?w.place+' · ':'')+w.text+' '+w.temp+'°';
-  if(w.hi!=null&&w.lo!=null)tip+='（'+w.lo+'~'+w.hi+'°）';
-  wxEl.title=tip;
-}
-function loadWeather(force){
-  if(!api||!api.weatherGet)return;
-  api.weatherGet(force===true).then(paintWeather).catch(function(){});
-}
-loadWeather(false);
-/* 半小时刷一次：天气按小时变，和主进程的缓存周期对齐 */
-setInterval(function(){loadWeather(false);},30*60*1000);
+/* ── 本地天气 ──────────────────────────────────────────────
+   11-25 用户定：天气卡片保留，但暂时不接真实天气数据，取数逻辑全部删除
+   （weather.js / weather-get IPC / weatherGet 通道 / 定时刷新都没了）。
+   卡片退回纯占位状态，等要接数据时再加回来。 */
 
 /* 弹窗 */
-var modalBg=$('#modalBg'),modalBox=$('#modalBox'),modalTitle=$('#modalTitle'),modalInput=$('#modalInput'),modalArea=$('#modalArea'),
-    modalAmount=$('#modalAmount'),modalCatRow=$('#modalCatRow'),modalAmtRow=$('#modalAmtRow'),modalView=$('#modalView'),
-    modalHorRow=$('#modalHorRow'),
+var modalBg=$('#modalBg'),modalBox=$('#modalBox'),modalTitle=$('#modalTitle'),modalInput=$('#modalInput'),
+    modalAmount=$('#modalAmount'),modalAmtRow=$('#modalAmtRow'),modalView=$('#modalView'),
     modalOk=$('#modalOk'),modalCancel=$('#modalCancel'),pending=null;
-var curCat='daily',curSign='out',curPool='today';
-modalCatRow.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){curCat=b.dataset.k;modalCatRow.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b);});});});
+var curSign='out';
+/* 11-25 用户定：详情弹窗点开就是可编辑状态，编辑按钮取消，改完自动存。
+   关闭路径有三条（关闭按钮 / 点遮罩 / 取消键），统一走这个钩子在关窗前落一次盘，
+   免得「刚敲完就点关闭」丢掉最后几个字。openModal 每次都清空，避免上一个弹窗的
+   回调串到下一个弹窗里。 */
+var modalBeforeClose=null;
 modalAmtRow.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){curSign=b.dataset.s;modalAmtRow.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b);});});});
-/* 新建任务的类型：单次→今日待办(hor='today')；长期→长期目标(hor='goal')。
-   'goal' 是新增的合法 hor 值；老数据的 short/mid/long 依旧归长期目标池，无需迁移。 */
-if(modalHorRow)modalHorRow.querySelectorAll('button').forEach(function(b){
-  b.addEventListener('click',function(){curPool=b.dataset.h;modalHorRow.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b);});});
-});
+/* 弹窗只有三种形态：
+   ① 详情（view）—— 内容自己画在 #modalView 里，底部不摆按钮区，点空白 / Esc 关；
+   ② 记一笔（amount）—— 名称 + 金额 + 收/支；
+   ③ 单行输入（贴灵感）。 */
 function openModal(title,opts){
   opts=opts||{};pending=opts.ctx||null;
+  modalBeforeClose=null;
   var view=!!opts.view;
   modalBox.classList.remove('hist');   /* 每次打开先清掉上一个弹窗的专用类 */
   modalTitle.textContent=title;
-  modalInput.value='';modalArea.value='';modalAmount.value='';
+  modalInput.value='';modalAmount.value='';
   modalView.style.display=view?'flex':'none';
-  modalInput.style.display=(view||opts.onlyArea)?'none':'block';
-  modalArea.style.display=(!view&&(opts.area||opts.onlyArea))?'block':'none';
-  modalCatRow.style.display=(!view&&opts.cat)?'flex':'none';
-  if(modalHorRow)modalHorRow.style.display=(!view&&opts.pool)?'flex':'none';
+  modalInput.style.display=view?'none':'block';
   modalAmtRow.style.display=(!view&&opts.amount)?'flex':'none';
   modalOk.style.display=view?'none':'inline-block';
-  modalCancel.textContent=view?'关闭':'取消';
   var modalActs=modalBox.querySelector('.acts');
   if(modalActs)modalActs.style.display=view?'none':'flex';
   modalBox.classList.toggle('wide',view);
   if(view){modalView.innerHTML=opts.viewHtml||'';}
   else{
-    curCat='daily';curSign='out';
-    /* 默认池子跟随打开弹窗时的页签：从长期目标进来默认「长期」，其余默认「单次」。 */
-    curPool=(pending&&pending.hor&&pending.hor!=='today')?'goal':'today';
-    modalCatRow.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.k==='daily');});
-    if(modalHorRow)modalHorRow.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.h===curPool);});
+    curSign='out';
     modalAmtRow.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.s==='out');});
     modalInput.placeholder=opts.ph||'标题';
   }
   modalBg.classList.add('on');
-  if(!view)(opts.onlyArea?modalArea:(opts.amount?modalAmount:modalInput)).focus();
+  if(!view)(opts.amount?modalAmount:modalInput).focus();
 }
+/* 日报详情（11-25 用户定：点开就是可编辑状态，不再「只读 + 另开编辑」）
+   正文直接是一个可输入的纸色框，外观沿用原来的 .jview-text，回车换行原样保留。
+   存盘时机三个：输入停 500ms、失焦、关窗（modalBeforeClose）—— 都不会丢最后几个字。
+   存完只改列表里对应那一条的正文文字，不 renderJournals：整列重画会把滚动位置弹回顶部。 */
 function showJournalDetail(it){
   var p=(it.date||'').split(' ');
   var idx=S.journals.indexOf(it);
   var html='<div class="jview-date">'+esc(p[0]||it.date)+' <span>'+(p[1]||'')+'</span></div>'+
-    '<div class="jview-text">'+esc(it.text)+'</div>'+
+    '<textarea class="jview-text jview-edit" data-jtext spellcheck="false" aria-label="日报正文，可直接编辑"></textarea>'+
     '<div class="jview-acts">'+
-      '<button class="jview-btn danger" type="button" data-jdel>删除</button>'+
-      '<button class="jview-btn neutral" type="button" data-jclose>关闭</button>'+
+      ''+delBtnHTML('','data-jdel','删除这条日报')+''+
     '</div>';
   openModal('日报详情',{view:true,viewHtml:html});
+  var ta=modalView.querySelector('[data-jtext]');
+  ta.value=it.text||'';
+  var saved=it.text||'',timer=null;
+  function commit(){
+    if(timer){clearTimeout(timer);timer=null;}
+    var v=ta.value.replace(/\r/g,'');
+    if(v===saved)return false;
+    /* 清空等于删内容，但真删有专门的删除按钮 —— 这里退回上一次的正文，别把日报写成空白 */
+    if(!v.trim()){ta.value=saved;toast('正文不能为空，已保留原文 ✍️');return false;}
+    saved=v;it.text=v;
+    var body=$('#journalList').querySelector('.jrow[data-ts="'+it.ts+'"] .jbody');
+    if(body)body.innerHTML=journalBodyHTML(v);
+    save();return true;
+  }
+  ta.addEventListener('input',function(){if(timer)clearTimeout(timer);timer=setTimeout(commit,500);});
+  ta.addEventListener('blur',commit);
+  modalBeforeClose=commit;
   var del=modalView.querySelector('[data-jdel]');
   if(del)del.addEventListener('click',function(){
     confirmDelete('确定删除这条日报吗？',function(){
@@ -1126,59 +872,104 @@ function showJournalDetail(it){
       closeModal();toast('已删除这条日报 🗑️');
     });
   });
-  var cls=modalView.querySelector('[data-jclose]');
-  if(cls)cls.addEventListener('click',closeModal);
 }
-function closeModal(){modalBg.classList.remove('on');}
+/* 待办详情（11-25 用户定：点开就是可编辑状态，编辑按钮取消）
+   标题是一行大字的输入框、备注是多行框、等级是三个小胶囊 —— 点哪改哪，改完自动存。
+   存完只改列表那一行的文字/标签（refreshTodoRow），不 renderTodos：整列重建会把滚动位置弹回顶部。
+   弹窗用 .hist 变体（高度自适应），别撑成 500px 的空壳。 */
+function refreshTodoRow(it){
+  var row=document.querySelector('.tcard[data-cid="'+todoId(it)+'"]');
+  if(!row)return;
+  var k=KLAB[it.k]||KLAB.daily;
+  var tg=row.querySelector('.acc-tag');if(tg){tg.textContent=k[0];tg.className='acc-tag '+k[1];}
+  var tt=row.querySelector('.acc-ttl');if(tt)tt.textContent=it.t||'';
+  var ds=row.querySelector('.acc-desc');if(ds)ds.textContent=it.note||'还没写备注';
+}
+function showTodoDetail(it){
+  var meta=[it.hor==='today'?'今日待办':'长期目标',it.d||'',it.done?'已完成':'']
+    .filter(function(x){return !!x;}).join(' · ');
+  var cats=[['imp','重要'],['daily','日常'],['heavy','重点']].map(function(p){
+    return '<button class="tview-cat'+(it.k===p[0]?' on':'')+'" type="button" data-k="'+p[0]+'">'+p[1]+'</button>';
+  }).join('');
+  var html='<div class="tview-head">'+
+      '<input class="tview-ttl tview-ttl-edit" data-ttl type="text" spellcheck="false" aria-label="任务主题，可直接编辑" placeholder="任务主题" value="'+esc(it.t||'')+'">'+
+      '<span class="tview-meta">'+esc(meta)+'</span>'+
+    '</div>'+
+    '<div class="tview-cats">'+cats+'</div>'+
+    '<textarea class="jview-text tview-note" data-tnote spellcheck="false" aria-label="任务备注，可直接编辑" placeholder="这条还没写备注，点这里补一笔"></textarea>'+
+    '<div class="jview-acts">'+
+      ''+delBtnHTML('','data-tdel','删除这条任务')+''+
+    '</div>';
+  openModal('任务详情',{view:true,viewHtml:html});
+  modalBox.classList.add('hist');
+  var ttl=modalView.querySelector('[data-ttl]'),note=modalView.querySelector('[data-tnote]');
+  note.value=it.note||'';
+  var savedT=it.t||'',savedN=it.note||'',savedK=it.k||'daily',timer=null,dirty=false;
+  /* 备注框跟着内容长高（最多到视口 1/3 高），长备注不用在 2 行的小窗里内滚 */
+  function grow(){
+    note.style.height='auto';
+    note.style.height=Math.min(note.scrollHeight+2,Math.round(innerHeight*.34))+'px';
+  }
+  function commit(){
+    if(timer){clearTimeout(timer);timer=null;}
+    var t=ttl.value.trim(),n=note.value.replace(/\r/g,'').trim();
+    if(!t){ttl.value=savedT;t=savedT;}      /* 标题不能空，空就退回上一次的 */
+    if(t===savedT&&n===savedN&&savedK===(it.k||'daily'))return false;
+    savedT=t;savedN=n;it.t=t;it.note=n;it.k=savedK;
+    refreshTodoRow(it);save();dirty=true;return true;
+  }
+  ttl.addEventListener('input',function(){if(timer)clearTimeout(timer);timer=setTimeout(commit,500);});
+  note.addEventListener('input',function(){grow();if(timer)clearTimeout(timer);timer=setTimeout(commit,500);});
+  ttl.addEventListener('blur',commit);
+  note.addEventListener('blur',commit);
+  grow();
+  modalView.querySelectorAll('.tview-cat').forEach(function(b){
+    b.addEventListener('click',function(){
+      savedK=b.dataset.k;
+      modalView.querySelectorAll('.tview-cat').forEach(function(x){x.classList.toggle('on',x===b);});
+      commit();
+    });
+  });
+  modalBeforeClose=commit;
+  var del=modalView.querySelector('[data-tdel]');
+  if(del)del.addEventListener('click',function(){
+    confirmDelete('确定删除这条吗？',function(){
+      if(it.hor!=='today')logGoal(it.t,it.hor,'removed');
+      S.todos=S.todos.filter(function(x){return x!==it;});
+      save();renderTodos();paintHolidayCard();closeModal();toast('已删除这条任务 🗑️');
+    });
+  });
+}
+function closeModal(){
+  var f=modalBeforeClose;modalBeforeClose=null;
+  /* 详情弹窗点开即可编辑：关窗（点空白 / Esc）统一在这里落盘，
+     真有改动才提示一声，没改就安静关掉 —— 少一次多余的点「关闭」。 */
+  var changed=false;
+  if(f){try{changed=!!f();}catch(e){}}
+  modalBg.classList.remove('on');
+  if(changed)toast('已保存 ✎');
+}
 document.querySelectorAll('[data-add]').forEach(function(b){b.addEventListener('click',function(){
   var t=b.dataset.add;
   if(t==='idea')openModal('贴一张灵感',{ph:'一句话灵感…',ctx:{type:'idea'}});
   else if(t==='ledger')openModal('记一笔',{amount:true,ph:'这笔是啥，如：午餐',ctx:{type:'ledger'}});
-  else openModal('新增任务',{area:true,cat:true,pool:true,ph:'想做点啥…',ctx:{type:'todo',hor:(t==='today'?'today':'goal')}});
 });});
 $('#modalCancel').addEventListener('click',closeModal);
 modalBg.addEventListener('click',function(e){if(e.target===modalBg)closeModal();});
 $('#modalOk').addEventListener('click',function(){
-  /* 只读弹窗（view）里 pending 是 null，这里防御一下：老逻辑直接读 pending.type，
-     一旦有人用回车/脚本触发到就会抛 TypeError，整段新增流程静默失效。 */
+  /* 只读弹窗（view）里 pending 是 null，这里防御一下，免得回车/脚本触发时抛错 */
   if(!pending)return;
   var v=modalInput.value.trim();
   if(pending.type==='idea'){
     if(!v){toast('先写点东西嘛');return;}
     S.ideas.push({t:v});
     save();closeModal();renderIdeas();toast('已贴上墙 🎧');
-  } else if(pending.type==='note'){
-    /* 补写备注：只改这一个数据对象的 note 和当前卡片的文字节点。
-       不 renderTodos —— 整卡重建会翻回正面、打断刚写完就看到结果的反馈。 */
-    var nv=modalArea.value.trim();
-    pending.it.note=nv;
-    var bk=pending.card&&pending.card.querySelector('.bk-note');
-    if(bk)bk.textContent=nv||NOTE_EMPTY;
-    save();closeModal();toast(nv?'备注已写上 ✎':'备注已清空');
   } else if(pending.type==='ledger'){
     var amt=parseFloat(modalAmount.value);
     if(!v&&!amt){toast('写个名儿或金额呗');return;}
     if(isNaN(amt)||amt<=0){toast('金额填个正数嘛');return;}
     S.ledger.push({d:v||'一笔',a:curSign==='in'?Math.abs(amt):-Math.abs(amt),ts:Date.now()});
     save();closeModal();renderLedger();toast(curSign==='in'?('入账 +¥'+amt+' 💰'):('已支出 -¥'+amt+' 💸'));
-  } else {
-    if(!v){toast('先写点东西嘛');return;}
-    /* 11-19 用户定：新增的任务永远置顶（第一页第一个），其余卡片依次往后排。
-       unshift 到数组头；池子函数按 done 稳定排序、新项 done=false 落在未完成区最前，
-       所以渲染后就是第一页第一张。页签跳回第 0 页才能看到它。 */
-    /* 落池由弹窗里选的「单次 / 长期」决定，不再由打开时的页签/阶段决定。
-       单次→hor='today'（今日待办）；长期→hor='goal'（长期目标池，老 short/mid/long 同池）。 */
-    var newHor=(curPool==='goal')?'goal':'today';
-    S.todos.unshift({t:v,k:curCat,note:modalArea.value.trim(),done:false,hor:newHor});
-    if(newHor!=='today')logGoal(v,newHor,'added');
-    if(newHor==='today'){
-      pageState.today=0;setTaskTab('today');
-      toast('已加进今日待办 ✦');
-    } else {
-      pageState.hor=0;setTaskTab('hor');
-      toast('已加进长期目标 🎯');
-    }
-    save();closeModal();renderTodos();renderIdeas();paintHolidayCard();
   }
 });
 
@@ -1186,20 +977,49 @@ $('#modalOk').addEventListener('click',function(){
 /* toast 只放纯文字：以前用 innerHTML，名字里带 < 的内容能直接注入 DOM。 */
 var toastTimer;function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('on');},1800);}
 
-/* 二次确认（所有删除统一走这里防误触） */
-var confirmBg=$('#confirmBg'),confirmMsg=$('#confirmMsg'),confirmYes=$('#confirmYes'),confirmNo=$('#confirmNo'),confirmCb=null;
-function confirmDelete(msg,onYes){confirmMsg.textContent=msg;confirmCb=onYes;confirmBg.classList.add('on');confirmYes.focus();}
-function closeConfirm(){confirmBg.classList.remove('on');confirmCb=null;}
-confirmNo.addEventListener('click',closeConfirm);
+/* 二次确认（所有删除统一走这里防误触）
+   11-25 用户定：交互换成一对扳闸（YES / NO）。拍下开关后先让动画走完再执行 ——
+   YES 要等另一根被甩开（300ms）才关窗，NO 正过来就关。重复打开时两杆先复位。 */
+var confirmBg=$('#confirmBg'),confirmMsg=$('#confirmMsg'),
+    cfYes=$('#cfYes'),cfNo=$('#cfNo'),confirmCb=null,confirmTimer=null;
+function confirmDelete(msg,onYes){
+  confirmMsg.textContent=msg;confirmCb=onYes||null;
+  if(confirmTimer){clearTimeout(confirmTimer);confirmTimer=null;}
+  cfYes.checked=false;cfNo.checked=false;
+  confirmBg.classList.add('on');
+  setTimeout(function(){try{cfYes.focus({preventScroll:true});}catch(e){};},90);
+}
+function closeConfirm(){
+  confirmBg.classList.remove('on');confirmCb=null;
+  if(confirmTimer){clearTimeout(confirmTimer);confirmTimer=null;}
+}
+cfYes.addEventListener('change',function(){
+  if(!cfYes.checked)return;
+  if(confirmTimer)clearTimeout(confirmTimer);
+  confirmTimer=setTimeout(function(){
+    var cb=confirmCb;closeConfirm();if(cb)cb();
+  },360);
+});
+cfNo.addEventListener('change',function(){
+  if(!cfNo.checked)return;
+  if(confirmTimer)clearTimeout(confirmTimer);
+  confirmTimer=setTimeout(closeConfirm,300);
+});
 confirmBg.addEventListener('click',function(e){if(e.target===confirmBg)closeConfirm();});
-confirmYes.addEventListener('click',function(){var cb=confirmCb;closeConfirm();if(cb)cb();});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&confirmBg.classList.contains('on')){e.preventDefault();closeConfirm();}
+});
 
 /* 粒子动效背景 */
 (function(){
   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var cv=$('#bg'),ctx=cv.getContext('2d'),ps=[],W,H;
   function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
-  rs();addEventListener('resize',rs);
+  /* 11-25 晚：最大化/还原是逐帧改窗口尺寸，期间 innerWidth 每帧都变。
+     这几十帧里如果每帧都重设 canvas 宽高（等于重新分配整屏缓冲）会直接吃掉动画的帧率，
+     所以动画期间不重设、不绘制；动画结束后 loop 里发现尺寸不符再补一次。 */
+  function winAnimating(){return document.body.classList.contains('win-animating');}
+  rs();addEventListener('resize',function(){if(!winAnimating())rs();});
   var cols=['rgba(232,85,45,','rgba(185,139,224,'];
   for(var i=0;i<46;i++)ps.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.2+0.6,
     vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,c:cols[i%2],a:Math.random()*.4+.15});
@@ -1207,7 +1027,9 @@ confirmYes.addEventListener('click',function(){var cb=confirmCb;closeConfirm();i
      关掉之后它会一直按 60fps 重绘整屏 canvas。停的是「绘制」，rAF 照样排下一次，
      所以恢复是自动的（弹窗一关、窗口一露出来就接着动）。 */
   (function loop(){
-    if(!document.hidden&&!document.body.classList.contains('modal-open')){
+    var anim=winAnimating();
+    if(!anim&&(W!==innerWidth||H!==innerHeight))rs();
+    if(!anim&&!document.hidden&&!document.body.classList.contains('modal-open')){
       ctx.clearRect(0,0,W,H);
       for(var i=0;i<ps.length;i++){var p=ps[i];p.x+=p.vx;p.y+=p.vy;
         if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
@@ -1217,22 +1039,6 @@ confirmYes.addEventListener('click',function(){var cb=confirmCb;closeConfirm();i
   })();
 })();
 
-/* 页签行右侧的加号（today / hor 共用一个）。
-   方向一起：新增统一弹窗、类型在里面选；这里只按当前页签给个默认池子。
-   历史页没有新增，按钮隐藏但保留占位，避免整行左右跳动。 */
-var taskAddBtn=$('#taskAdd');
-function curTaskPanel(){var p=document.querySelector('.todo-panel.on');return p?p.dataset.panel:'today';}
-if(taskAddBtn)taskAddBtn.addEventListener('click',function(){
-  /* 方向一：新增统一一个弹窗，类型（单次/长期）在里面选，默认跟随当前页签。 */
-  var hor=curTaskPanel()==='hor'?'goal':'today';
-  openModal('新增任务',{area:true,cat:true,pool:true,ph:'想做点啥…',ctx:{type:'todo',hor:hor}});
-});
-/* 历史页签内的子页签（今日任务历史 / 阶段性任务历史） */
-document.querySelectorAll('.hist-pane .ph-tab').forEach(function(b){
-  b.addEventListener('click',function(){inlineHistTab=b.dataset.tab;inlineHistDay='';renderInlineHist();});
-});
-/* 「历史累计」磁贴只做展示：11-17 起不再点开历史页（连 ↗ 一起删掉），
-   免得一格数据看着像入口。历史入口只剩今日任务标题下的「历史」页签。 */
 /* 搜索（粗野主义输入框）：跨 待办/灵感/习惯/阅读/账本 */
 var searchInput=$('#searchInput'),searchPanel=$('#searchPanel');
 /* 方向一：搜索结果只标两个池子；老 hor 值(short/mid/long)统一显示「长期目标」。 */
@@ -1276,8 +1082,9 @@ searchInput.addEventListener('keydown',function(e){
 searchPanel.addEventListener('click',function(e){
   var b=e.target.closest('.s-item');if(!b)return;
   var v=b.dataset.v,hor=b.dataset.hor;
-  if(v==='planhist'){switchView('todos');inlineHistTab='plan';setTaskTab('hist',b.dataset.day||'');}
-  else if(v==='goalhist'){switchView('todos');inlineHistTab='goals';setTaskTab('hist',b.dataset.day||'');}
+  /* 11-25 历史页签删除：搜索命中的历史条目改为跳到对应池子（今日/长期），不再 opening 空历史面板 */
+  if(v==='planhist'){switchView('todos');setTaskTab('today');}
+  else if(v==='goalhist'){switchView('todos');setTaskTab('hor');}
   else{
     switchView(v);
     if(v==='todos'){
@@ -1294,8 +1101,7 @@ document.addEventListener('click',function(e){
 
 /* 本子设置 · 左栏 Phantom 按钮 */
 var settingsBg=$('#settingsBg'),setMotionBtn=$('#setMotion');
-$('#phantomSet').addEventListener('click',function(){settingsBg.classList.add('on');$('#setClose').focus();});
-$('#setClose').addEventListener('click',function(){settingsBg.classList.remove('on');});
+$('#phantomSet').addEventListener('click',function(){settingsBg.classList.add('on');});
 settingsBg.addEventListener('click',function(e){if(e.target===this)settingsBg.classList.remove('on');});
 /* 页面动效开关：落盘到 S.settings.motion */
 var motionOn=S.settings.motion!==false;
@@ -1359,7 +1165,9 @@ function paintStandup(st){
     suSwitch.classList.toggle('on',on);
     suSwitch.setAttribute('aria-checked',on?'true':'false');
   }
-  if(suInt)suInt.textContent=c.intervalMin+' 分钟';
+  /* 胶囊固定显示「设置时间」——它是个设置入口，不再显示当前分钟数（11-23 用户定）。
+     当前值只在打开的设置弹窗里看，避免每次重绘都把文案冲回数字。 */
+  if(suInt)suInt.textContent='设置时间';
   suRail.classList.toggle('off',!on);
   suRail.classList.toggle('pending',!!(on&&suLive.pending));
   if(!on){
@@ -1426,27 +1234,24 @@ if(suSwitch)suSwitch.addEventListener('click',function(){
   if(api&&api.standupGet)api.standupGet().then(paintStandup);
   toast(c.enabled?'久坐提醒已开 · 每 '+c.intervalMin+' 分钟喊你打球':'久坐提醒已关 · 先歇着');
 });
-/* 间隔不再只给固定几档：点右栏那颗胶囊打开输入框，自己填任意分钟。
-   范围与主进程、数据层保持一致（5~240），三处写死同一个区间。 */
-var siBg=$('#suIntBg'),siNum=$('#siNum'),siPresets=$('#siPresets'),
+/* 间隔完全手动：点右栏胶囊打开输入框，填多少就是多少。
+   11-23 用户定：不再设上下限（原来的 5~240 全去掉），也没有固定档位按钮。
+   唯一的地板是「必须 ≥1 的有限整数」——间隔为 0 或负数会让主进程每秒反复到点弹窗，
+   那是程序失控不是「不设限」，所以这一层保护保留；主进程 suCfg / 数据层 baseNormalize
+   都留了同样的地板，三处口径一致。 */
+var siBg=$('#suIntBg'),siNum=$('#siNum'),
     siMinus=$('#siMinus'),siPlus=$('#siPlus');
-var SU_LO=5,SU_HI=240,SU_STEP=5;
+var SU_STEP=5;
 function siClamp(v){
   v=Math.round(Number(v));
-  if(!isFinite(v))return SU_LO;
-  return Math.min(SU_HI,Math.max(SU_LO,v));
+  if(!isFinite(v))return suCfg().intervalMin;
+  return Math.max(1,v);              // 只挡非法值与 ≤0，不再有 240 上限
 }
-/* force=true：由步进/快捷档触发的写入，必须落进输入框。
-   不给 force 时如果输入框正在被编辑就不覆盖 —— 否则用户敲到一半会被夹紧的值冲掉。 */
+/* force=true：由步进按钮触发的写入，必须落进输入框。
+   不给 force 时如果输入框正在被编辑就不覆盖 —— 否则用户敲到一半会被冲掉。 */
 function siPaint(v,force){
   var n=siClamp(v);
   if(siNum&&(force||document.activeElement!==siNum))siNum.value=n;
-  if(siMinus)siMinus.disabled=n<=SU_LO;
-  if(siPlus)siPlus.disabled=n>=SU_HI;
-  if(siPresets){
-    var bs=siPresets.querySelectorAll('button');
-    for(var i=0;i<bs.length;i++)bs[i].classList.toggle('on',Number(bs[i].dataset.m)===n);
-  }
 }
 function siRead(){
   /* 输入框可能是空的或写着 “-” 这类中间态，取不到数就退回当前配置 */
@@ -1474,21 +1279,8 @@ function applySuInt(){
 if(suInt)suInt.addEventListener('click',openSuInt);
 if(siMinus)siMinus.addEventListener('click',function(){siPaint(siRead()-SU_STEP,true);});
 if(siPlus)siPlus.addEventListener('click',function(){siPaint(siRead()+SU_STEP,true);});
-if(siPresets)siPresets.addEventListener('click',function(e){
-  var b=e.target.closest('button[data-m]');
-  if(!b)return;
-  siPaint(Number(b.dataset.m),true);
-});
 if(siNum){
-  /* 打字过程中不夹紧 —— 想输 120 时刚敲一个 1 就被抬到 5，越输入越别扭。
-     只在离开输入框时归位。 */
-  siNum.addEventListener('input',function(){
-    var v=parseInt(siNum.value,10);
-    if(siPresets){
-      var bs=siPresets.querySelectorAll('button');
-      for(var i=0;i<bs.length;i++)bs[i].classList.toggle('on',isFinite(v)&&Number(bs[i].dataset.m)===v);
-    }
-  });
+  /* 打字过程中完全不干预，离开输入框时才归位到合法整数。 */
   siNum.addEventListener('blur',function(){siPaint(siRead(),true);});
   siNum.addEventListener('keydown',function(e){
     if(e.key==='Enter'){e.preventDefault();applySuInt();}
@@ -1521,9 +1313,11 @@ function suPaintTrack(){
   if(!suTracks.length){if(pl)pl.style.display='none';return;}
   if(pl)pl.style.display='';
   var t=suTracks[suIdx]||{};
-  var b=$('#suTrack');
+  /* 曲名和艺术家拆成两行（唱片机卡片里是一条主标题 + 一条小字），
+     所以这里分别写 textContent，不再拼 <i> —— 也就不需要 esc()。 */
+  var b=$('#suTrack'),ar=$('#suArtist');
   if(b){
-    b.innerHTML=esc(t.title||'')+(t.artist?'<i>'+esc(t.artist)+'</i>':'');
+    b.textContent=t.title||'';
     /* 换歌才滑一下：窗口 focus 也会重画这一行，每次都滑就成了抽搐。
        用 rAF 重启动画，不写 void offsetWidth 强制重排。 */
     if(suShownIdx!==-1&&suShownIdx!==suIdx){
@@ -1531,6 +1325,7 @@ function suPaintTrack(){
       requestAnimationFrame(function(){b.classList.add('swap');});
     }
   }
+  if(ar)ar.textContent=t.artist||'本地音乐';
   suShownIdx=suIdx;
   var c=$('#suCount');if(c)c.textContent=(suIdx+1)+'/'+suTracks.length;
   var multi=suTracks.length>1;
@@ -1588,7 +1383,7 @@ function closeStandup(){
 function respondStandup(kind){
   closeStandup();
   if(api&&api.standupRespond)api.standupRespond(kind).then(paintStandup);
-  toast(kind==='done'?'起来动动 · 下一轮 '+suCfg().intervalMin+' 分钟后再喊':'行，再坐 10 分钟');
+  toast(kind==='done'?'起来动动 · 下一轮 '+suCfg().intervalMin+' 分钟后再喊':'行，再坐一会儿');
 }
 /* 进度只写一个变量：.su-fill 的宽度和走针的 left 都在 CSS 里由 --r 算出来，
    这样两处永远同步，也不用每帧摸两个元素的 style。 */
@@ -1609,12 +1404,14 @@ if(suBg){
     suAudio.addEventListener('loadedmetadata',function(){
       suErrCount=0;
       suSetProgress(0);
-      if($('#suTime'))$('#suTime').textContent='0:00 / '+suFmtTime(suAudio.duration);
+      if($('#suTime'))$('#suTime').textContent='0:00';
+      if($('#suDur'))$('#suDur').textContent=suFmtTime(suAudio.duration);
     });
     suAudio.addEventListener('timeupdate',function(){
       var d=suAudio.duration||0;if(!d)return;
       suSetProgress(suAudio.currentTime/d);
-      if($('#suTime'))$('#suTime').textContent=suFmtTime(suAudio.currentTime)+' / '+suFmtTime(d);
+      if($('#suTime'))$('#suTime').textContent=suFmtTime(suAudio.currentTime);
+      if($('#suDur'))$('#suDur').textContent=suFmtTime(d);
     });
     /* 播完自动下一首；只有一首时等于单曲循环，整首放完再从头来 */
     suAudio.addEventListener('ended',function(){suLoadTrack(suIdx+1,true);});
@@ -1795,7 +1592,7 @@ function bootRender(){
     if(d&&typeof d==='object')S=Object.assign(S,d);
     var rolled=rollPlanDay();          /* 跨天：先归档昨天，再渲染今天 */
     /* 新装已从空白开始：不再灌演示数据。
-       历史上这里调 seedDemo() 会给新用户造出 12 条假待办、假账本、假打卡，
+       历史上这里会调演示数据逻辑，给新用户造出 12 条假待办、假账本、假打卡，
        导致「新装用户什么都没建，概览却显示 3 条 / 第 31 天练习」。
        seeded 仍要置 1，否则每次启动都会重新判定为新装。老用户 seeded=true，行为不变。 */
     var fresh=!S.seeded;
@@ -1897,6 +1694,13 @@ if(titlebar&&hasWin){
   });
 }
 if(hasWin)updateMaxBtn();
+
+/* 最大化/还原现在是主进程逐帧改窗口尺寸（每帧都会重排整页）。这 300ms 里给 body 挂
+   win-animating：暂停所有装饰动效（球弹跳/金币/彩虹弧…）与背景粒子，把帧预算全部让给
+   布局重排，动画才不会一顿一顿。挂的是 class，结束自动摘掉，不需要还原任何状态。 */
+if(hasWin&&api.onWinAnim){
+  api.onWinAnim(function(on){document.body.classList.toggle('win-animating',!!on);});
+}
 
 /* ═══════════════ 检查更新 ═══════════════ */
 var upInfo=null;
@@ -2333,3 +2137,21 @@ function applyNavOrder(){
     if(suppressClick){e.stopPropagation();e.preventDefault();suppressClick=false;}
   },true);
 })();
+
+/* ── Esc 兜底关闭 ─────────────────────────────────────────────
+   11-25 用户定：详情弹窗不再摆「关闭」按钮 —— 点空白处已经能关，多一个按钮是重复动作。
+   于是键盘用户需要一条等价的路：Esc 关「最上面那一层」。
+   确认弹窗 / 提醒间隔弹窗各自有 Esc 处理，这里遇到它们开着就让开，避免一次按掉两层。
+   更新弹窗在下载中不许关（跟点遮罩的规则一致）。 */
+document.addEventListener('keydown',function(e){
+  /* 确认弹窗、提醒间隔弹窗的 Esc 比这里先注册，它们已经 preventDefault 就说明这层被吃掉了。
+     光看「confirm 还开着没有」不行 —— 前一个处理器跑完时它已经关掉了，会连底下那层一起关。 */
+  /* isComposing：中文输入法按 Esc 是取消候选词，这时不能顺手把弹窗关掉 */
+  if(e.key!=='Escape'||e.defaultPrevented||e.isComposing)return;
+  if(modalBg.classList.contains('on')){e.preventDefault();closeModal();return;}
+  if(settingsBg.classList.contains('on')){e.preventDefault();settingsBg.classList.remove('on');return;}
+  var up=$('#updateBg');
+  if(up&&up.classList.contains('on')&&!($('#upNow')&&$('#upNow').classList.contains('loading'))){
+    e.preventDefault();closeUpdate();
+  }
+});
