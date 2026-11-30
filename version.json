@@ -1,13 +1,13 @@
 {
-  "version": "3.0.4",
-  "notes": "· 新增「小工具」和第一个计算器，加减乘除、百分比、键盘都能按\n· 侧栏顺序可以自己拖着排了，松手就记住\n· 去掉了阅读打卡和每日锻炼（没人用，我又不用，留着干啥）\n· 更新失败的页面换了个顺眼的样子\n· 修了一堆升级和稳定性的小毛病\n· 买了莫吉托辣塔克味的拌面，不好吃，就是酸橙味，整个莫名其妙的名字\n· 住的地方洗脸盆接了热水管，舒服了",
+  "version": "3.1.0",
+  "notes": "· 优化了下内容，改了东西，你说改了什么，我也不知道\n· 感冒了，难受的要死。什么你说还要上班，奶奶滴！！！",
   "downloadUrl": "https://github.com/real-kunkun/RealIKUN/releases",
-  "publishedAt": "2026-11-23",
-  "url": "https://kunkundaily-1533457423.cos.ap-shanghai.myqcloud.com/kunkun-daily-3.0.4.7z",
+  "publishedAt": "2026-11-30",
+  "url": "https://kunkundaily-1533457423.cos.ap-shanghai.myqcloud.com/kunkun-daily-3.1.0.7z",
   "mirrors": [
-    "https://github.com/real-kunkun/RealIKUN/releases/download/v3.0.4/kunkun-daily-3.0.4.7z",
-    "https://gh-proxy.com/https://github.com/real-kunkun/RealIKUN/releases/download/v3.0.4/kunkun-daily-3.0.4.7z",
-    "https://ghproxy.net/https://github.com/real-kunkun/RealIKUN/releases/download/v3.0.4/kunkun-daily-3.0.4.7z"
+    "https://github.com/real-kunkun/RealIKUN/releases/download/v3.1.0/kunkun-daily-3.1.0.7z",
+    "https://gh-proxy.com/https://github.com/real-kunkun/RealIKUN/releases/download/v3.1.0/kunkun-daily-3.1.0.7z",
+    "https://ghproxy.net/https://github.com/real-kunkun/RealIKUN/releases/download/v3.1.0/kunkun-daily-3.1.0.7z"
   ],
-  "sha256": "c2a0210da3d7014297686b200f58bfaf2fe677d8574bdcc6c2b456c0bffe9838"
+  "sha256": "f2e76ead3d7f8f410323cae13ee54a8d54e0a89a3df20f5c8258c6611402b18e"
 }
